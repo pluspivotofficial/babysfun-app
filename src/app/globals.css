@@ -16,7 +16,8 @@ a{color:var(--ink)}
 /* ---- 保護者アプリの枠 ---- */
 .app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--paper);display:flex;flex-direction:column;position:relative}
 @media (min-width:600px){.app{box-shadow:0 0 0 1px #E5E5E5,0 10px 40px rgba(0,0,0,.08)}}
-.app.big .content{zoom:1.15}
+/* 文字を大きく（設定）：ヘッダー・タブバーも含めて画面全体を1.15倍 */
+.app.big > *{zoom:1.15}
 .content{flex:1;padding:0 16px 24px;display:flex;flex-direction:column;gap:16px}
 .hdr{padding:20px 20px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .hdr small{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}

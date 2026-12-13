@@ -1,0 +1,116 @@
+/* Sketchbook 管理画面（PC 向け）。.adm の中だけに効かせる（docs/spec/admin.md §10） */
+.adm{--abg:#F6F6F3;--ok:#2E6B14;--near:#9A4A00;--ng:#B3261E;--c-input:#1F7FB8;--c-view:#E8650A;--c-sent:#2E6B14;--c-ready:#3B9FD1;--grid:#E6E6E1;--sub:#555;
+  background:var(--abg);min-height:100vh;color:#222;font-size:14px}
+.adm .shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,#222 220px,transparent 220px)}
+.adm .side{background:#222;color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 12px;gap:18px;overflow:auto}
+.adm .side .logo small{display:block;font-size:11px;color:#CCC}
+.adm .side .logo b{display:block;font-size:18px;color:var(--yellow);font-weight:700}
+.adm .side nav{display:flex;flex-direction:column;gap:2px}
+.adm .side nav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:14px;min-height:44px;display:flex;align-items:center}
+.adm .side nav a:hover{background:#333}
+.adm .side nav a[aria-current=page]{background:var(--yellow);color:#222;font-weight:700}
+.adm .side .links{font-size:12px;color:#BBB;display:flex;flex-direction:column;gap:4px}
+.adm .side .links a{color:#DDD}
+.adm .side .foot{margin-top:auto;font-size:11px;color:#AAA;line-height:1.6}
+.adm .side .foot button{background:none;border:1px solid #555;color:#DDD;border-radius:8px;padding:6px 10px;cursor:pointer;margin-top:8px;min-height:36px}
+.adm main{padding:24px 28px 60px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.adm .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.adm .ph h1{margin:0;font-size:22px}
+.adm .ph p{margin:4px 0 0;color:var(--sub);font-size:13px;line-height:1.6;max-width:760px}
+.adm .ph .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.adm .pill{display:inline-flex;align-items:center;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--yellow);font-weight:700}
+.adm .pill.demo{background:#FFEDE2;color:#8A3A00;font-weight:500}
+.adm .card{border-radius:14px;padding:16px;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.adm .card h2{font-size:15px}
+.adm .card h3{margin:0;font-size:14px}
+.adm .btn{min-height:38px;border-radius:10px;background:#fff;color:#222;border:1px solid #CCC;font-size:13px;font-weight:500;padding:0 14px;gap:4px;white-space:nowrap}
+.adm .btn:hover:not(:disabled){background:#F4F4F0}
+.adm .btn.pri{background:#222;color:#fff;border-color:#222;font-weight:700}
+.adm .btn.pri:hover:not(:disabled){background:#000}
+.adm .btn.sm{min-height:32px;font-size:12px;padding:0 10px}
+.adm .btn.danger{color:var(--ng);border-color:#E7B4B0}
+.adm .btn[aria-pressed=true]{background:#222;color:#fff;border-color:#222}
+.adm .seg{display:flex;gap:6px;flex-wrap:wrap}
+.adm .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.adm .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.adm .two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:16px;align-items:start}
+@media (max-width:1100px){.adm .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.adm .two,.adm .grid3{grid-template-columns:1fr}}
+@media (max-width:760px){.adm .shell{grid-template-columns:1fr}.adm .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.adm .side nav{flex-direction:row;flex-wrap:wrap}.adm .side .foot,.adm .side .links{display:none}}
+
+/* KPI */
+.adm .kpi{background:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.adm .kpi .top{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:13px;font-weight:700}
+.adm .kpi .val{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.adm .kpi .desc{font-size:11px;color:var(--sub);line-height:1.5}
+.adm .meter2{position:relative;height:8px;background:#EEE;border-radius:4px;overflow:visible}
+.adm .meter2 i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#222}
+.adm .meter2 i.ok{background:var(--ok)}
+.adm .meter2 b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#555}
+.adm .badge{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.adm .badge.ok{background:#E5F2DC;color:var(--ok)}
+.adm .badge.near{background:#FBEBD9;color:var(--near)}
+.adm .badge.ng{background:#FBE3E1;color:var(--ng)}
+.adm .badge.wait{background:#EEE;color:#555}
+.adm .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#F0F0EC;white-space:nowrap}
+.adm .tag.live{background:#EAF6E0;color:#3D6B1E;font-weight:700}
+.adm .tag.p0{background:var(--yellow)}
+.adm .tag.ready{background:#E3F7FE}
+.adm .tag.new{background:#E3F7FE}
+.adm .tag.update{background:#FFF5D4}
+.adm .tag.err{background:#FBE3E1;color:var(--ng)}
+.adm .tag.al{background:#FFEDE2;color:#8A3A00;font-weight:700}
+
+/* 表 */
+.adm .tw{max-height:560px;overflow:auto;border:1px solid #EEE;border-radius:10px}
+.adm table{border-collapse:collapse;width:100%;font-size:13px}
+.adm th,.adm td{padding:8px 10px;border-bottom:1px solid #EEE;text-align:left;vertical-align:top}
+.adm th{position:sticky;top:0;background:#FAFAF7;font-size:12px;color:#444;font-weight:700;z-index:1}
+.adm th button{background:none;border:none;font:inherit;color:inherit;cursor:pointer;padding:0;min-height:28px}
+.adm td.n,.adm th.n{text-align:right;font-variant-numeric:tabular-nums}
+.adm tbody tr.click{cursor:pointer}
+.adm tbody tr.click:hover{background:#FFFBEA}
+.adm tbody tr[aria-selected=true]{background:#FFF5D4}
+.adm td.chg{background:#FFF5D4;font-weight:700}
+.adm .empty{padding:24px;text-align:center;color:var(--sub)}
+
+/* 入力 */
+.adm .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.adm label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#444}
+.adm label.f.wide{grid-column:1/-1}
+.adm input[type=text],.adm input[type=email],.adm input[type=password],.adm input[type=search],.adm input:not([type]),.adm select{min-height:38px;border:1px solid #CCC;border-radius:10px;padding:0 10px;font-size:14px;background:#fff}
+.adm .cb{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;cursor:pointer}
+.adm .cb input{width:18px;height:18px;margin-top:1px;flex-shrink:0}
+.adm .msg-err{color:var(--ng);font-size:13px;font-weight:700}
+.adm .note{background:#E3F7FE;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6}
+.adm .warn{background:#FFEDE2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6}
+.adm .idbox{background:#FFF8DC;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.adm .idbox .code{font-size:24px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.adm .pinbox{background:#222;color:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.adm .pinbox b{font-size:32px;letter-spacing:.2em;font-variant-numeric:tabular-nums}
+.adm .kv{display:flex;flex-direction:column;gap:6px}
+.adm .kv>div{display:flex;justify-content:space-between;gap:8px;font-size:13px;border-bottom:1px dashed #EEE;padding-bottom:4px}
+.adm .sub{color:var(--sub);font-size:12px}
+.adm .row-g{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* グラフ */
+.adm .chart{position:relative}
+.adm .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.adm .chart .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #DDD;border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.08);white-space:nowrap;z-index:2}
+.adm .chart .tip .k{display:inline-block;width:12px;height:2px;vertical-align:middle;margin-right:6px}
+.adm .legend{display:flex;gap:14px;font-size:12px;color:#444;flex-wrap:wrap;align-items:center}
+.adm .legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.adm .legend i.line{height:2px;border-radius:1px;vertical-align:3px}
+.adm .stack{display:flex;height:14px;border-radius:4px;overflow:hidden;background:#EEE;gap:2px}
+.adm .stack span{display:block;height:100%}
+.adm .funnel .bar{height:22px;background:#222;border-radius:0 4px 4px 0;min-width:2px}
+.adm .funnel>div{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:13px}
+.adm details.tv summary{cursor:pointer;font-size:12px;color:var(--sub);min-height:28px}
+
+/* 取り込み */
+.adm .drop{border:2px dashed #BBB;border-radius:14px;padding:28px;text-align:center;background:#FCFCFA;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
+.adm .drop.on{border-color:#222;background:#FFFBEA}
+.adm .steps{display:flex;gap:6px;list-style:none;padding:0;margin:0;flex-wrap:wrap}
+.adm .steps li{font-size:12px;padding:6px 12px;border-radius:999px;background:#EEE;color:#555}
+.adm .steps li[aria-current=step]{background:#222;color:#fff;font-weight:700}
+.adm .steps li.done{background:#E5F2DC;color:var(--ok)}
+.adm .toast2{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
