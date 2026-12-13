@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { getRole } from "@/lib/auth/roles";
 import { IconPot } from "@/components/icons";
 import JoinForm from "./JoinForm";
@@ -26,6 +27,7 @@ export default function JoinPage() {
 }
 
 async function Gate() {
+  await io();
   const role = await getRole();
   if (!role) redirect("/login?next=/join");
   if (role.kind === "staff" || role.kind === "admin") redirect("/");
