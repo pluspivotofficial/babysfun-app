@@ -29,7 +29,7 @@
 .adm .btn.pri:hover:not(:disabled){background:#000}
 .adm .btn.sm{min-height:32px;font-size:12px;padding:0 10px}
 .adm .btn.danger{color:var(--ng);border-color:#E7B4B0}
-.adm .btn[aria-pressed=true]{background:#222;color:#fff;border-color:#222}
+.adm .btn[aria-pressed=true],.adm .btn[role=tab][aria-selected=true]{background:#222;color:#fff;border-color:#222}
 .adm .seg{display:flex;gap:6px;flex-wrap:wrap}
 .adm .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .adm .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -109,8 +109,12 @@
 /* 取り込み */
 .adm .drop{border:2px dashed #BBB;border-radius:14px;padding:28px;text-align:center;background:#FCFCFA;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
 .adm .drop.on{border-color:#222;background:#FFFBEA}
-.adm .steps{display:flex;gap:6px;list-style:none;padding:0;margin:0;flex-wrap:wrap}
+.adm ol.steps{display:flex;flex-direction:row;gap:6px;list-style:none;padding:0;margin:0;flex-wrap:wrap}
 .adm .steps li{font-size:12px;padding:6px 12px;border-radius:999px;background:#EEE;color:#555}
 .adm .steps li[aria-current=step]{background:#222;color:#fff;font-weight:700}
-.adm .steps li.done{background:#E5F2DC;color:var(--ok)}
+.adm .steps li.ok{background:#E5F2DC;color:var(--ok)}
 .adm .toast2{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.adm th{white-space:nowrap}
+.adm code{white-space:nowrap;font-size:12px}
+.adm .tag.al{white-space:normal}
+.adm td.nw{white-space:nowrap}

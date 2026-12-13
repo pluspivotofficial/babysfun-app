@@ -91,3 +91,11 @@ export const AI_MODELS = [
   { id: "claude-haiku-5-5", name: "Haiku 5.5", note: "フェーズ1（〜50施設）" },
   { id: "claude-sonnet-5-5", name: "Sonnet 5.5", note: "フェーズ2以降" },
 ] as const;
+
+/** "YYYY/MM/DD HH:MM"（日本時間） */
+export function fmtDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}/${p.month}/${p.day} ${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
+}

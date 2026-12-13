@@ -60,10 +60,10 @@ export function KidsConsole({ facilities, fac, classes, kids, families, today }:
       ) : (
         <>
           <div className="seg" role="tablist" aria-label="クラス">
-            <button type="button" role="tab" className="btn sm" aria-selected={!retired && cls === "all"} aria-pressed={!retired && cls === "all"} onClick={() => { setCls("all"); setRetired(false); }}>すべて {active.length}</button>
+            <button type="button" role="tab" className="btn sm" aria-selected={!retired && cls === "all"} onClick={() => { setCls("all"); setRetired(false); }}>すべて {active.length}</button>
             {classes.map((c) => {
               const n = active.filter((k) => k.class_id === c.id).length;
-              return <button key={c.id} type="button" role="tab" className="btn sm" aria-selected={!retired && cls === c.id} aria-pressed={!retired && cls === c.id} onClick={() => { setCls(c.id); setRetired(false); }}>{c.name}{c.age_label && `（${c.age_label}）`} {n}</button>;
+              return <button key={c.id} type="button" role="tab" className="btn sm" aria-selected={!retired && cls === c.id} onClick={() => { setCls(c.id); setRetired(false); }}>{c.name}{c.age_label && `（${c.age_label}）`} {n}</button>;
             })}
             <button type="button" className="btn sm" aria-pressed={retired} onClick={() => setRetired((r) => !r)}>退園 {kids.length - active.length}</button>
           </div>
@@ -77,9 +77,9 @@ export function KidsConsole({ facilities, fac, classes, kids, families, today }:
                       const c = clsOf(k.class_id);
                       return (
                         <tr key={k.id} className="click" aria-selected={editing?.id === k.id} onClick={() => setPanel({ kind: "edit", id: k.id })}>
-                          <td><b>{k.call_name || k.name}</b><div className="sub">{k.labo_child_id ?? "—"}・{k.sex ?? "—"}</div></td>
-                          <td>{c ? c.name : k.type === "toddler" ? "対象外" : "未設定"}</td>
-                          <td>{ageLabel(k, on)}{k.type === "baby" && k.stage && <div className="sub">離乳食 {k.stage}</div>}</td>
+                          <td className="nw"><b>{k.call_name || k.name}</b><div className="sub">{k.labo_child_id ?? "—"}・{k.sex ?? "—"}</div></td>
+                          <td className="nw">{c ? c.name : k.type === "toddler" ? "対象外" : "未設定"}</td>
+                          <td className="nw">{ageLabel(k, on)}{k.type === "baby" && k.stage && <div className="sub">離乳食 {k.stage}</div>}</td>
                           <td className="n">{k.height_cm ?? "—"}</td>
                           <td className="n">{k.weight_kg ?? "—"}</td>
                           <td>{k.allergies.length ? <span className="tag al">{k.allergies.join("・")}</span> : <span className="sub">なし</span>}</td>
@@ -173,12 +173,14 @@ function EditPanel({ k, classes, fam, on, onClose }: { k: KidRow; classes: Cls[]
   return (
     <form style={{ display: "flex", flexDirection: "column", gap: 10 }} onSubmit={async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.currentTarget);
+      const form = e.currentTarget;
+      const fd = new FormData(form);
       const v = (x: string) => String(fd.get(x) ?? "");
       setBusy(true); setErr("");
       const r = await editChild({ id: k.id, classId: v("cls"), height: v("height"), weight: v("weight"), sibling: v("sibling"), allergy: v("allergy"), confirmed: fd.get("confirm") === "on" });
       setBusy(false);
       if (!r.ok) { if (r.error === "変更はありません") toast(r.error); else setErr(r.error); return; }
+      (form.elements.namedItem("confirm") as HTMLInputElement).checked = false;
       toast(`${r.fields}を保存しました`); router.refresh();
     }}>
       <div>

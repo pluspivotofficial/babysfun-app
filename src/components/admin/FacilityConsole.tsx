@@ -53,7 +53,7 @@ export function FacilityConsole({ facs, nextCode, initialSel }: { facs: FacView[
       const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "ja");
       return sort.asc ? c : -c;
     });
-  }, [facs, filter, q, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [facs, filter, q, sort]);
   const cur = facs.find((f) => f.id === sel) ?? null;
   const pick = (id: string) => { setSel(id); setPin(null); };
 
@@ -148,7 +148,6 @@ function RegisterForm({ nextCode, onClose, onDone }: { nextCode: string; onClose
       <h2>保育園を登録</h2>
       <p className="sub" style={{ margin: 0 }}>登録すると保育園IDを発番します。園長の名前を入れると、園長のアカウント（4桁のPIN）も作ります。園は保育園ID（または献立Laboの園ID）＋PINで「保育園の管理画面」にログインします。保育士さんのアカウントは園長が追加します。</p>
       <div className="form">
-        {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
         <label className="f">保育園名（必須）<input name="name" placeholder="例：さくら保育園" autoFocus /></label>
         <label className="f">地域<input name="area" placeholder="例：東京都 世田谷区" /></label>
         <label className="f">献立Laboの園ID<input name="labo" placeholder="例：K1002" /></label>

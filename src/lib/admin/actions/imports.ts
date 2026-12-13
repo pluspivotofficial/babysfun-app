@@ -37,7 +37,7 @@ export async function previewRoster(text: string, map: Record<string, number>, t
 
 /** 取り込む。サーバーでもう一度解析してから反映する */
 export async function commitRoster(input: { text: string; map: Record<string, number>; targetFacilityId: string; fileName: string; retire: boolean; confirmAl: boolean }):
-  Promise<Res<{ n: { new: number; update: number; retire: number; out: number }; facilities: string[] }>> {
+  Promise<Res<{ n: { new: number; update: number; retire: number; out: number }; facilities: string[]; names: string[] }>> {
   const me = await requireAdmin();
   const s = await rosterState();
   const r = rosterAnalyze(input.text, input.map, input.targetFacilityId, s);
@@ -117,7 +117,8 @@ export async function commitRoster(input: { text: string; map: Record<string, nu
     done();
     const tot = { new: 0, update: 0, retire: 0, out: 0 };
     for (const n of perFac.values()) { tot.new += n.new; tot.update += n.update; tot.retire += n.retire; tot.out += n.out; }
-    return { ok: true, n: tot, facilities: [...perFac.keys()] };
+    const { data: fs } = await db.from("facilities").select("id,name").in("id", [...perFac.keys()]);
+    return { ok: true, n: tot, facilities: [...perFac.keys()], names: [...perFac.keys()].map((id) => fs?.find((f) => f.id === id)?.name ?? "—") };
   } catch (e) {
     done();
     return { ok: false, error: "取り込みの途中で止まりました：" + (e as Error).message };
