@@ -20,7 +20,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // getClaims はログイン情報の署名を手元で確かめるので、毎回 Supabase に問い合わせずに済む（期限切れなら更新する）
+  await supabase.auth.getClaims();
   return response;
 }
 
