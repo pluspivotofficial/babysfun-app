@@ -1,0 +1,83 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { requireStaff } from "@/lib/auth/roles";
+import { expandItems } from "@/lib/domain/menu";
+import type { Child, MenuItem } from "@/lib/domain/types";
+import { pickModel } from "./ai";
+import type { AnalysisRow, PhotoRow, Rec, StaffCtx, StaffMember, StaffMessage } from "./types";
+
+/** 入力画面に必要なものを、ログイン中の職員の権限でまとめて読む */
+export async function loadStaff(date: string): Promise<StaffCtx> {
+  const role = await requireStaff();
+  const me = role.staff;
+  const db = await createClient();
+  const fid = me.facility_id;
+  const [fac, cls, kids, items, recs, photos, analyses, msgs, staff, setting] = await Promise.all([
+    db.from("facilities").select("id,code,name").eq("id", fid).single(),
+    db.from("classes").select("id,name,age_label,sort").eq("facility_id", fid).order("sort"),
+    db.from("children").select("*").eq("facility_id", fid).eq("active", true).neq("type", "toddler").order("sort"),
+    db.from("menu_items").select("*").eq("facility_id", fid).eq("served_on", date).order("sort"),
+    db.from("meal_records").select("id,child_id,meals,milk,comment,absent,status,photo_show,sent_at").eq("facility_id", fid).eq("date", date),
+    db.from("meal_photos").select("id,kind,meal,child_id,class_id,child_type,storage_path,created_at").eq("facility_id", fid).eq("date", date),
+    db.from("ai_analyses").select("child_id,meal,created_at,model,result").eq("facility_id", fid).eq("date", date).eq("ok", true).order("created_at", { ascending: false }),
+    db.from("parent_messages").select("id,kind,body,created_at,read_at,child_id,family_id").eq("facility_id", fid).order("created_at", { ascending: false }).limit(200),
+    me.role === "admin"
+      ? db.from("staff_accounts").select("id,name,role,active").eq("facility_id", fid).order("created_at")
+      : Promise.resolve({ data: [] as StaffMember[] }),
+    db.from("settings").select("value").eq("key", "ai_model").maybeSingle(),
+  ]);
+
+  const children = (kids.data ?? []) as Child[];
+  const usedClassIds = new Set(children.map((c) => c.class_id));
+  const classes = (cls.data ?? []).filter((c) => usedClassIds.has(c.id)).map(({ id, name, age_label }) => ({ id, name, age_label }));
+
+  const records: Record<string, Rec> = {};
+  for (const r of recs.data ?? []) {
+    records[r.child_id] = {
+      id: r.id, meals: { lunch: r.meals?.lunch ?? {}, snack: r.meals?.snack ?? {} }, milk: r.milk ?? [], comment: r.comment ?? "",
+      absent: r.absent, status: r.status, photo_show: r.photo_show, sent_at: r.sent_at,
+    };
+  }
+
+  const photoRows = (photos.data ?? []) as Omit<PhotoRow, "url">[];
+  let urls: (string | null)[] = [];
+  if (photoRows.length) {
+    const { data } = await db.storage.from("meal-photos").createSignedUrls(photoRows.map((p) => p.storage_path), 60 * 60 * 6);
+    urls = photoRows.map((p) => data?.find((d) => d.path === p.storage_path)?.signedUrl ?? null);
+  }
+
+  // 連絡に園児名・クラス名・家族名を付ける
+  const allKids = new Map(children.map((c) => [c.id, c]));
+  const fams = new Map<string, string>();
+  const famIds = [...new Set((msgs.data ?? []).map((m) => m.family_id))];
+  const missingKids = [...new Set((msgs.data ?? []).map((m) => m.child_id).filter((x): x is string => !!x && !allKids.has(x)))];
+  const [famRes, kidRes] = await Promise.all([
+    famIds.length ? db.from("families").select("id,last_name").in("id", famIds) : Promise.resolve({ data: [] as { id: string; last_name: string }[] }),
+    missingKids.length ? db.from("children").select("*").in("id", missingKids) : Promise.resolve({ data: [] as Child[] }),
+  ]);
+  for (const f of famRes.data ?? []) fams.set(f.id, f.last_name);
+  for (const k of (kidRes.data ?? []) as Child[]) allKids.set(k.id, k);
+  const clsName = new Map((cls.data ?? []).map((c) => [c.id, c.name]));
+  const messages: StaffMessage[] = (msgs.data ?? []).map((m) => {
+    const k = m.child_id ? allKids.get(m.child_id) : undefined;
+    return {
+      id: m.id, kind: m.kind, body: m.body, created_at: m.created_at, read_at: m.read_at, child_id: m.child_id,
+      childName: k?.name ?? `${fams.get(m.family_id) ?? ""}さん`, className: (k?.class_id && clsName.get(k.class_id)) || "",
+    };
+  });
+
+  return {
+    me: { id: me.id, name: me.name, role: me.role, tutorial_done: me.tutorial_done },
+    facility: fac.data ?? { id: fid, code: "", name: "" },
+    date,
+    classes,
+    children,
+    items: expandItems((items.data ?? []) as MenuItem[]),
+    records,
+    photos: photoRows.map((p, i) => ({ ...p, url: urls[i] ?? null })),
+    analyses: (analyses.data ?? []) as AnalysisRow[],
+    messages,
+    staff: (staff.data ?? []) as StaffMember[],
+    ai: { connected: !!process.env.ANTHROPIC_API_KEY, model: pickModel(setting.data?.value) },
+  };
+}

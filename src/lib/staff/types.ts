@@ -1,0 +1,61 @@
+// 保育園の入力画面（園側）で使う型
+import type { Child, DishEntry, MealsData, MenuItem, MilkEntry } from "@/lib/domain/types";
+import type { MealId } from "@/lib/domain/constants";
+
+export type StaffRole = "admin" | "staff";
+export interface StaffMe { id: string; name: string; role: StaffRole; tutorial_done: boolean }
+export interface StaffMember { id: string; name: string; role: StaffRole; active: boolean }
+
+/** 画面で持つ記録（日付×園児） */
+export interface Rec {
+  id: string | null;
+  meals: MealsData;
+  milk: MilkEntry[];
+  comment: string;
+  absent: boolean;
+  status: "draft" | "sent" | "edited";
+  photo_show: boolean;
+  sent_at: string | null;
+}
+
+export interface PhotoRow {
+  id: string;
+  kind: "after" | "sample";
+  meal: MealId;
+  child_id: string | null;
+  class_id: string | null;
+  child_type: "baby" | "infant" | "toddler" | null;
+  storage_path: string;
+  created_at: string;
+  url: string | null;
+}
+
+export interface AiDish { key: string; name: string; amount: string | null; left: string[]; confidence: number | null }
+export interface AiResult { dishes: AiDish[]; comment: string; notes: string }
+export interface AnalysisRow { child_id: string; meal: MealId; created_at: string; model: string; result: AiResult }
+
+export interface StaffMessage {
+  id: string; kind: string; body: string; created_at: string; read_at: string | null;
+  child_id: string | null; childName: string; className: string;
+}
+
+export interface StaffCtx {
+  me: StaffMe;
+  facility: { id: string; code: string; name: string };
+  date: string;
+  classes: { id: string; name: string; age_label: string }[];
+  children: Child[];
+  items: MenuItem[];
+  records: Record<string, Rec>;
+  photos: PhotoRow[];
+  analyses: AnalysisRow[];
+  messages: StaffMessage[];
+  staff: StaffMember[];
+  ai: { connected: boolean; model: string };
+}
+
+export type { DishEntry, MealsData, MilkEntry };
+
+export const blankRec = (): Rec => ({
+  id: null, meals: { lunch: {}, snack: {} }, milk: [], comment: "", absent: false, status: "draft", photo_show: false, sent_at: null,
+});
