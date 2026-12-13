@@ -64,7 +64,7 @@ export function TodaySimple({ k, rec, compact, href }: { k: Kid; rec: ParentReco
               </div>
             ))}
           </div>
-          <PhotoBox url={rec.photoUrl} alt={`${call}の今日の給食（食べ終わったあと）`} label={k.type === "baby" ? "離乳食の写真（園から配信）" : "給食の写真（園から配信）"} height={rec.photoUrl ? (compact ? 140 : 180) : compact ? 110 : 140} />
+          {rec.photoUrl && <PhotoBox url={rec.photoUrl} alt={`${call}の今日の給食（食べ終わったあと）`} label={k.type === "baby" ? "離乳食の写真（園から配信）" : "給食の写真（園から配信）"} height={rec.photoUrl ? (compact ? 140 : 180) : compact ? 110 : 140} />}
         </>
       )}
       <Link className="btn sm ghost" href={href} style={{ alignSelf: "flex-start" }}>くわしく見る</Link>
@@ -112,7 +112,6 @@ const snackLine = (snack: ResolvedDish[]) => snack.map((d) => d.name).join("・"
 export function MenuOnlyCard({ k, lunch, snack, href }: { k: Kid; lunch: ResolvedDish[]; snack: ResolvedDish[]; href: string }) {
   return (
     <section className="card" style={{ padding: 0, overflow: "hidden", gap: 0 }}>
-      <div className="photo" style={{ height: 150, borderRadius: 0 }}>幼児の給食の写真（園から配信）</div>
       <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="row"><h2 style={{ fontSize: 18 }}>{callOf(k)}の今日の給食</h2><span className="chip c">献立のみ</span></div>
         {lunch.length ? <DishList lunch={lunch} /> : <p className="p" style={{ color: "var(--sub)" }}>この日の給食はありません。</p>}

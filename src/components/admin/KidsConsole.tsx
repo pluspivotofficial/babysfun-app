@@ -142,7 +142,7 @@ function AddPanel({ facId, classes, onClose, onDone }: { facId: string; classes:
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <form style={{ display: "flex", flexDirection: "column", gap: 10 }} onSubmit={async (e) => {
+    <form method="post" style={{ display: "flex", flexDirection: "column", gap: 10 }} onSubmit={async (e) => {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
       const v = (k: string) => String(fd.get(k) ?? "");
@@ -171,7 +171,7 @@ function EditPanel({ k, classes, fam, on, onClose }: { k: KidRow; classes: Cls[]
   const [busy, setBusy] = useState(false);
   const birth = k.birth_date ? `${k.birth_date.slice(0, 4)}年${k.birth_date.slice(5, 7)}月生まれ` : "";
   return (
-    <form style={{ display: "flex", flexDirection: "column", gap: 10 }} onSubmit={async (e) => {
+    <form method="post" style={{ display: "flex", flexDirection: "column", gap: 10 }} onSubmit={async (e) => {
       e.preventDefault();
       const form = e.currentTarget;
       const fd = new FormData(form);

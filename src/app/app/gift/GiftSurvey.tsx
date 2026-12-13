@@ -15,7 +15,7 @@ export function GiftSurvey() {
       <h2 style={{ fontSize: 17 }}>朝ごはんのヨーグルト、どう使っていますか？</h2>
       <p className="p" style={{ fontSize: 13, color: "#444" }}>回答した方の中から[人数]名に、新商品のサンプルをお届けします。</p>
       {sent ? <div className="done" role="status">ご応募ありがとうございました</div> : (
-        <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <form method="post" onSubmit={(e) => { e.preventDefault(); setSent(true); }} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <fieldset style={{ margin: 0, padding: 0, border: "none", display: "flex", flexDirection: "column", gap: 8 }}>
             <legend style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>Q1. お子さまが食べる頻度は？</legend>
             {["ほぼ毎日", "週に数回", "ほとんど食べない"].map((o) => <label key={o} className="opt"><input type="radio" name="q1" value={o} />{o}</label>)}

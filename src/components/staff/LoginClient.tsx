@@ -66,7 +66,7 @@ export default function LoginClient({ initialFac, date, showTestHint }: { initia
             <p className={s.eyebrow}>baby&apos;s fun! おうちごはん</p>
             <h1 className={s.h1}>保育園の管理画面</h1>
           </div>
-          <form className={s.card} onSubmit={(e) => { e.preventDefault(); void doLookup(code); }}>
+          <form method="post" className={s.card} onSubmit={(e) => { e.preventDefault(); void doLookup(code); }}>
             <label htmlFor="facId" className={s.label}>保育園ID（献立Laboの園IDでも入れます）</label>
             <input id="facId" className={s.bigInput} value={code} onChange={(e) => setCode(e.target.value)} placeholder="例：BF-0001"
               autoCapitalize="characters" autoComplete="off" spellCheck={false} inputMode="text" />
@@ -102,7 +102,7 @@ export default function LoginClient({ initialFac, date, showTestHint }: { initia
             </div>
           )}
           {person && (
-            <form onSubmit={(e) => { e.preventDefault(); void start(); }} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <form method="post" onSubmit={(e) => { e.preventDefault(); void start(); }} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <label htmlFor="pin" className={s.label}>{person.name}さんのPIN（4桁）</label>
               <input id="pin" ref={pinRef} className={s.pinInput} type="password" inputMode="numeric" maxLength={4} autoComplete="off"
                 value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} disabled={isLocked} aria-describedby="pinMsg" />

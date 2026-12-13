@@ -125,7 +125,7 @@ async function Today({ searchParams }: { searchParams: SP }) {
           {rec?.photoUrl
             // eslint-disable-next-line @next/next/no-img-element -- 署名付きURL
             ? <img src={rec.photoUrl} alt={`${call}の今日の給食（食べ終わったあと）`} style={{ width: "100%", height: 190, objectFit: "cover", display: "block" }} />
-            : <div className="photo" style={{ height: 190, borderRadius: 0 }}>{baby ? "離乳食の写真（園から配信）" : "給食の写真（園から配信）"}</div>}
+            : null}
           <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ background: "var(--blue-bg)", borderRadius: 12, padding: "10px 12px", fontSize: 13, lineHeight: 1.6 }}><b style={{ fontSize: 12, display: "block" }}>写真を見ながら、おはなししてみよう</b>{talkFor(k.type, main, protoDay)}</div>
             <div className="row"><h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="dot" aria-hidden="true" />{call}の今日の園ごはん</h2><RecBadge rec={rec} /></div>

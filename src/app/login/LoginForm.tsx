@@ -52,7 +52,7 @@ export default function LoginForm({ next, initialMode, linkError }: { next?: str
       {confirm ? (
         <div className="done" role="status">確認のメールを送りました。メールのリンクを開くと、招待コードの入力に進みます。</div>
       ) : (
-        <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
+        <form method="post" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
           {mode === "signup" && <h2>アカウントを作る</h2>}
           <label className="field">メールアドレス
             <input className="text" type="email" inputMode="email" autoComplete="email" required value={email} disabled={sent}

@@ -42,7 +42,7 @@ export default function StaffView({ me, initial, toast }: { me: StaffMe; initial
     <div className={s.stack}>
       <section className={s.card}>
         <h2 className={s.h2}>保育士さんを追加</h2>
-        <form className={s.row} onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <form method="post" className={s.row} onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <input className={s.textIn} value={name} onChange={(e) => setName(e.target.value)} placeholder="名前（例：やまだ）" aria-label="追加する保育士さんの名前" maxLength={20} />
           <button className={`${s.ghost}`} disabled={busy}>追加してPINを発行</button>
         </form>

@@ -135,7 +135,7 @@ function RegisterForm({ nextCode, onClose, onDone }: { nextCode: string; onClose
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLFormElement>(null);
   return (
-    <form className="card" ref={ref} aria-label="保育園を登録" onSubmit={async (e) => {
+    <form method="post" className="card" ref={ref} aria-label="保育園を登録" onSubmit={async (e) => {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
       const v = (k: string) => String(fd.get(k) ?? "");

@@ -52,7 +52,7 @@ export default function JoinForm() {
     );
   }
   return (
-    <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
+    <form method="post" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }} noValidate>
       <label className="field">招待コード
         <input className="text" value={code} onChange={(e) => setCode(format(e.target.value))} placeholder="XXXX-XXXX" autoComplete="off" autoCapitalize="characters"
           spellCheck={false} inputMode="text" maxLength={9} aria-describedby="code-help" style={{ fontSize: 22, letterSpacing: ".12em", textAlign: "center", fontWeight: 700 }} />

@@ -9,6 +9,7 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   return (
     <form
+      method="post"
       style={{ display: "flex", flexDirection: "column", gap: 12 }}
       onSubmit={async (e) => {
         e.preventDefault();
