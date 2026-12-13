@@ -12,7 +12,7 @@ import {
 import Oyatsu from "@/components/parent/home/Oyatsu";
 import Track from "@/components/parent/home/Track";
 import { foodTotal, kidTabs, qs, slotNow, tonightInfo, type Slot } from "@/components/parent/home/helpers";
-import { foodCheckSummary, homeLogSummary, kidIndex, leftByKid, loadDay, nextMenuDay, type SP } from "@/components/parent/home/load";
+import { foodCheckSummary, homeLogSummary, kidIndex, leftByKid, loadDay, tonightFor, nextMenuDay, type SP } from "@/components/parent/home/load";
 
 export const metadata = { title: "ホーム｜おうちごはん" };
 
@@ -60,7 +60,7 @@ async function Home({ searchParams }: { searchParams: SP }) {
   const rec = records[k.id];
   const dq = dateQ ? date : undefined;
   const href = (path: string, extra: Record<string, string | number | undefined> = {}) => path + qs({ kid: ki || undefined, ...extra, date: dq });
-  const t = tonightInfo(kids, leftByKid(records), d.day?.protein);
+  const t = await tonightFor(ctx, date, tonightInfo(kids, leftByKid(records), d.day?.protein));
   const lunch = dishesFor(k, items, "lunch"), snack = dishesFor(k, items, "snack");
   const slotParam = one(sp.slot);
   const slot: Slot = slotParam && ["morning", "pickup", "night", "friday"].includes(slotParam) ? (slotParam as Slot) : slotNow();

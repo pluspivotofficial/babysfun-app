@@ -4,7 +4,7 @@ import { IconChev } from "@/components/icons";
 import { KidSwitcher, TabBar } from "@/components/parent/Shell";
 import { MenuOnlyCard, Meter, NotSent, PlanBanner, RecBadge, TonightBig } from "@/components/parent/home/cards";
 import { callOf, kidTabs, planDesc, protoDayFor, qs, talkFor, tonightInfo } from "@/components/parent/home/helpers";
-import { kidIndex, leftByKid, loadDay, type SP } from "@/components/parent/home/load";
+import { kidIndex, leftByKid, loadDay, tonightFor, type SP } from "@/components/parent/home/load";
 import Loading from "@/components/parent/home/Loading";
 import Oyatsu from "@/components/parent/home/Oyatsu";
 import Track from "@/components/parent/home/Track";
@@ -36,7 +36,7 @@ async function Today({ searchParams }: { searchParams: SP }) {
   const header = <header className="hdr"><div><small>{ctx.facility.name}</small><h1>{ctx.family.last_name}さんちのおうちごはん</h1></div></header>;
   if (!kids.length) return <>{header}<main className="content"><p className="p">お子さまの情報がまだ届いていません。</p></main><TabBar active="home" extra={dateQ} /></>;
 
-  const t = tonightInfo(kids, leftByKid(records), day?.protein);
+  const t = await tonightFor(ctx, date, tonightInfo(kids, leftByKid(records), day?.protein));
   const tonightHref = href("/app/tonight", Math.max(ki, 0));
   const tonight = <TonightBig t={t} href={tonightHref} />;
   const plan = <PlanBanner title={`${ctx.family.last_name}さんちの週末作り置きプラン`} desc={planDesc(kids)} href={href("/app/plan", Math.max(ki, 0))} />;
