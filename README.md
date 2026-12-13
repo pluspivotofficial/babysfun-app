@@ -63,6 +63,13 @@ npm run dev
    npx supabase db push
    ```
 
+   データベースのパスワードを使わずに、管理APIのトークンだけで反映することもできます（クラウド環境ではこちらを使います）。
+
+   ```bash
+   node scripts/deploy-remote.mjs <プロジェクトのID>          # 未反映の一覧を確認
+   node scripts/deploy-remote.mjs <プロジェクトのID> --apply  # 反映
+   ```
+
 3. Authentication → URL Configuration の Site URL を公開する URL（例 `https://app.babysfun.jp`）にし、Redirect URLs に `https://app.babysfun.jp/auth/callback` を追加します。
 4. 最初の管理者を登録します。Authentication → Users で管理者のユーザーを作り、SQL Editor で次を実行します。
 
