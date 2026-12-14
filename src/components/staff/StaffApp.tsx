@@ -272,11 +272,12 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     setMessages((ms) => ms.map((x) => (x.id === m.id ? { ...x, read_at: now } : x)));
     ev("msg_read", { kind: m.kind });
   };
-  // 新しい連絡を1分ごとに確かめる
+  // 保護者からの新しい連絡は、届いたらすぐ表示する（Supabase Realtime）。
+  // つながらない場合に備えて、5分ごとと画面に戻ったときにも確かめる。
   useEffect(() => {
     const kidMap = new Map(children.map((c) => [c.id, c]));
     const clsMap = new Map(classes.map((c) => [c.id, c.name]));
-    const t = setInterval(async () => {
+    const refresh = async () => {
       const { data } = await supa.from("parent_messages").select("id,kind,body,created_at,read_at,child_id").eq("facility_id", facility.id).order("created_at", { ascending: false }).limit(200);
       if (!data) return;
       setMessages((old) => {
@@ -288,8 +289,19 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
           };
         });
       });
-    }, 60_000);
-    return () => clearInterval(t);
+    };
+    const ch = supa
+      .channel(`parent_messages:${facility.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "parent_messages", filter: `facility_id=eq.${facility.id}` }, () => { void refresh(); })
+      .subscribe((status) => { if (status === "SUBSCRIBED") void refresh(); });
+    const t = setInterval(refresh, 5 * 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
+      void supa.removeChannel(ch);
+    };
   }, [children, classes, facility.id, supa]);
 
   // ---- 起動・クラス切替 ----

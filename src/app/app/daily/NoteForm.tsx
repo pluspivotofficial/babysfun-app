@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { sendHomeNote } from "./actions";
 
 /** おうちでの様子を園に伝える */
-export default function NoteForm({ childId, date, sentBody }: { childId: string; date: string; sentBody: string | null }) {
+export default function NoteForm({ childId, date, sentBody, placeholder = "例）夜はおかゆを完食。ミルク 200ml。" }: { childId: string; date: string; sentBody: string | null; placeholder?: string }) {
   const [text, setText] = useState("");
   const [sent, setSent] = useState<string | null>(sentBody);
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export default function NoteForm({ childId, date, sentBody }: { childId: string;
         </>
       ) : (
         <>
-          <textarea id="homeNote" rows={3} placeholder="例）夜はおかゆを完食。ミルク 200ml。" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />
+          <textarea id="homeNote" rows={3} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />
           {error && <div className="err" role="alert">{error}</div>}
           <button className="btn block" onClick={send} disabled={pending}>{pending ? "送っています…" : "確認して園に送る"}</button>
         </>

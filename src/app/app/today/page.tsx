@@ -17,6 +17,7 @@ import { loadIngredientHistory, nutFor } from "@/lib/parent/record";
 import { createClient } from "@/lib/supabase/server";
 import DishRows from "./DishRows";
 import Growth, { type GrowthPoint } from "./Growth";
+import NoteForm from "../daily/NoteForm";
 import TipsCard from "./TipsCard";
 
 export const metadata = { title: "今日の園ごはん｜おうちごはん" };
@@ -102,14 +103,16 @@ async function Today({ searchParams }: { searchParams: SP }) {
 
   const rec = records[k.id];
   const supabase = await createClient();
-  const [hist, { data: dis }, { data: growth }] = await Promise.all([
+  const baby = k.type === "baby";
+  const [hist, { data: dis }, { data: growth }, { data: note }] = await Promise.all([
     rec ? loadIngredientHistory(k, ctx.family.facility_id, date, rec.left) : Promise.resolve({}),
     supabase.from("child_dislikes").select("food").eq("child_id", k.id),
     supabase.from("growth_measurements").select("measured_on,height_cm,weight_kg").eq("child_id", k.id).order("measured_on"),
+    // 1〜2歳は「今日の食事」画面がないので、園へのメモはこの画面から送る
+    baby ? Promise.resolve({ data: null }) : supabase.from("parent_messages").select("body").eq("child_id", k.id).eq("kind", "note").eq("ref_date", date).order("created_at").limit(1),
   ]);
   const ENREC = CONTENT.ENREC as Record<string, unknown>;
   const rows = (rec?.rows ?? []).map((r) => ({ ...r, enrecHref: ENREC[r.dish] ? href("/app/enrecipe", ki, { dish: r.dish }) : undefined }));
-  const baby = k.type === "baby";
   const n = baby ? null : nutFor(day, k);
   const subs = baby ? [] : [...lunch, ...snack].filter((x) => x.sub);
   const main = (lunch.find((x) => x.main) ?? lunch[0])?.name;
@@ -152,6 +155,7 @@ async function Today({ searchParams }: { searchParams: SP }) {
             )}
           </div>
         </section>
+        {!baby && <NoteForm key={k.id + date} childId={k.id} date={date} sentBody={note?.[0]?.body ?? null} placeholder="例）夜ごはんはカレーを完食。少しせきが出ています。" />}
         {tonight}
         {!baby && <TipsCard childId={k.id} call={call} school={ctx.facility.name} left={rec?.left ?? []} dislikes={(dis ?? []).map((x) => x.food)} />}
         {plan}
