@@ -30,7 +30,7 @@ async function Gate() {
   await io();
   const role = await getRole();
   if (!role) redirect("/login?next=/join");
-  if (role.kind === "staff" || role.kind === "admin") redirect("/");
+  if (role.kind === "staff" || role.kind === "admin") redirect("/login?next=/join");
   return (
     <>
       {role.kind === "parent" ? <AlreadyJoined /> : <JoinForm />}
