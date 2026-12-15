@@ -19,6 +19,11 @@ async function origin() {
 }
 
 function jaError(msg: string): string {
+  // 原因を Vercel のログで追えるように、元のメッセージを残す（パスワードなどは含まれない）
+  console.error("[auth]", msg);
+  if (/not authorized|error sending|sending (confirmation|magic link|recovery)|smtp/i.test(msg)) return "確認メールを送れませんでした。運営にお問い合わせください";
+  if (/signups? not allowed|signup.*disabled/i.test(msg)) return "いまは新しいアカウントを作れません。運営にお問い合わせください";
+  if (/invalid.*email|email.*invalid/i.test(msg)) return "このメールアドレスは使えません。別のアドレスでお試しください";
   if (/invalid login credentials/i.test(msg)) return "メールアドレスかパスワードがちがいます";
   if (/email not confirmed/i.test(msg)) return "メールアドレスの確認がまだです。届いたメールのリンクを開いてください";
   if (/already registered|already been registered/i.test(msg)) return "このメールアドレスはすでに登録されています。ログインしてください";
