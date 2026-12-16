@@ -117,6 +117,11 @@ export default function PhotoSheet(p: Props) {
               <input type="file" accept="image/*" capture="environment" aria-label="配膳見本の写真" disabled={!!uploading}
                 onChange={(e) => { void pick("sample", e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+            <label className={`${s.fileBtn} ${s.fileBtnGhost}`}>
+              写真フォルダから選ぶ
+              <input type="file" accept="image/*" aria-label="配膳見本の写真を写真フォルダから選ぶ" disabled={!!uploading}
+                onChange={(e) => { void pick("sample", e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
           </div>
           <div className={s.slot}>
             <b>食べ終わったあと</b>
@@ -124,6 +129,11 @@ export default function PhotoSheet(p: Props) {
             <label className={`${s.fileBtn} ${p.after ? s.fileBtnGhost : ""}`}>
               {uploading === "after" ? "保存しています…" : p.after ? "撮り直す" : "📷 撮影する"}
               <input type="file" accept="image/*" capture="environment" aria-label="食べ終わったあとの写真" disabled={!!uploading}
+                onChange={(e) => { void pick("after", e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <label className={`${s.fileBtn} ${s.fileBtnGhost}`}>
+              写真フォルダから選ぶ
+              <input type="file" accept="image/*" aria-label="食べ終わったあとの写真を写真フォルダから選ぶ" disabled={!!uploading}
                 onChange={(e) => { void pick("after", e.target.files?.[0]); e.target.value = ""; }} />
             </label>
           </div>
