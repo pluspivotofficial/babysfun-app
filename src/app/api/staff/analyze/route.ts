@@ -70,7 +70,9 @@ export async function POST(req: Request) {
   };
 
   try {
-    const client = new Anthropic();
+    // 組織全体で使える鍵（Workspace に属さない鍵）のときは、使う Workspace の ID を ANTHROPIC_WORKSPACE_ID で渡す
+    const ws = process.env.ANTHROPIC_WORKSPACE_ID?.trim();
+    const client = new Anthropic(ws ? { defaultHeaders: { "anthropic-workspace-id": ws } } : {});
     const res = await client.messages.create({
       model,
       max_tokens: 8000,
