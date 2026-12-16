@@ -43,11 +43,10 @@ export function buildPrompt(p: PromptInput): string {
     "ルール：",
     "- 器が空、または跡だけなら「完食」。8割以上食べていれば「ほぼ完食」。",
     "- 残っている食材が見分けられるときだけ、上の食材の候補名から left に入れてください。見分けられなければ空にします。",
-    "- 写真で判断できない料理は confidence を 0.3 以下にしてください。confidence は 0〜1 の数値です。",
+    "- 写真で判断できない料理は amount を空文字にしてください。",
     "- name には献立の料理名をそのまま書いてください。",
     "comment：保護者に向けたひとことを1〜2文、です・ます調で書いてください。子どもや保護者を責めない書き方にし、推測を断定しないでください。",
-    "notes：保育士向けのメモ（写真の写り方など）があれば短く書いてください。なければ空文字にします。",
-    '出力は JSON のみ：{"dishes":[{"name":"","amount":"","left":[],"confidence":0}],"comment":"","notes":""}',
+    '出力は JSON のみ：{"dishes":[{"name":"","amount":"","left":[]}],"comment":""}',
   ].join("\n");
 }
 
@@ -63,16 +62,14 @@ export const OUTPUT_SCHEMA = {
           name: { type: "string" },
           amount: { type: "string" },
           left: { type: "array", items: { type: "string" } },
-          confidence: { type: "number" },
         },
-        required: ["name", "amount", "left", "confidence"],
+        required: ["name", "amount", "left"],
         additionalProperties: false,
       },
     },
     comment: { type: "string" },
-    notes: { type: "string" },
   },
-  required: ["dishes", "comment", "notes"],
+  required: ["dishes", "comment"],
   additionalProperties: false,
 } as const;
 
@@ -80,7 +77,7 @@ const cut = (s: unknown, n = 200) => (typeof s === "string" ? s.trim().slice(0, 
 
 /** AI の出力を献立に合わせて正規化する */
 export function normalizeAi(raw: unknown, dishes: ResolvedDish[]): AiResult {
-  const r = (raw && typeof raw === "object" ? raw : {}) as { dishes?: unknown; comment?: unknown; notes?: unknown };
+  const r = (raw && typeof raw === "object" ? raw : {}) as { dishes?: unknown; comment?: unknown };
   const list = Array.isArray(r.dishes) ? (r.dishes as Record<string, unknown>[]) : [];
   const out = dishes.map((d) => {
     const hit = list.find((x) => {
@@ -92,10 +89,9 @@ export function normalizeAi(raw: unknown, dishes: ResolvedDish[]): AiResult {
     const left = hit && d.ing.length >= 2 && Array.isArray(hit.left)
       ? (hit.left as unknown[]).filter((x): x is string => typeof x === "string" && d.ing.includes(x))
       : [];
-    const confidence = hit && typeof hit.confidence === "number" && Number.isFinite(hit.confidence) ? hit.confidence : null;
-    return { key: d.key, name: d.name, amount, left: [...new Set(left)], confidence };
+    return { key: d.key, name: d.name, amount, left: [...new Set(left)] };
   });
-  return { dishes: out, comment: cut(r.comment), notes: cut(r.notes) };
+  return { dishes: out, comment: cut(r.comment) };
 }
 
 /** 解析エラーコード → 画面の文言 */

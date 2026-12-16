@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { MealId } from "@/lib/domain/constants";
 import type { Child, ResolvedDish } from "@/lib/domain/types";
-import { aiErrorText } from "@/lib/staff/ai";
+import { aiErrorText, PHOTO_AMOUNTS } from "@/lib/staff/ai";
+import { isFull } from "@/lib/domain/constants";
 import type { AiResult, PhotoRow, Rec } from "@/lib/staff/types";
 import { firstName, KidChips } from "./KidCard";
 import s from "./staff.module.css";
@@ -35,6 +36,8 @@ export default function PhotoSheet(p: Props) {
   const [doneAmt, setDoneAmt] = useState(false);
   const [doneCmt, setDoneCmt] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
+  // AIの推定を保育士が直した内容（料理ごと）。反映するときはこちらを使う
+  const [fix, setFix] = useState<Record<string, { amount?: string | null; left?: string[] }>>({});
   const [confirm, setConfirm] = useState<null | "amt" | "both">(null);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -51,6 +54,7 @@ export default function PhotoSheet(p: Props) {
     setDoneAmt(false);
     setDoneCmt(false);
     setDraft(null);
+    setFix({});
     const r = await p.onAnalyze();
     setAnalyzing(false);
     if (!r.ok) setError({ code: r.error, status: r.status });
@@ -65,6 +69,7 @@ export default function PhotoSheet(p: Props) {
       setDoneAmt(false);
       setDoneCmt(false);
       setDraft(null);
+      setFix({});
       if (ai.connected) void run();
     }
   };
@@ -79,29 +84,41 @@ export default function PhotoSheet(p: Props) {
     const ok = await p.onDelete(kind);
     setDeleting(false);
     setUploading(null);
-    if (ok && kind === "after") { setError(null); setDoneAmt(false); setDoneCmt(false); setDraft(null); }
+    if (ok && kind === "after") { setError(null); setDoneAmt(false); setDoneCmt(false); setDraft(null); setFix({}); }
   };
+
+  const edited = analysis ? {
+    ...analysis,
+    dishes: analysis.dishes.map((d) => {
+      const f = fix[d.key];
+      const amount = f && "amount" in f ? f.amount ?? null : d.amount;
+      const left = amount && amount === "完食" ? [] : f?.left ?? d.left;
+      return { ...d, amount, left };
+    }),
+  } : null;
+  const setAmt = (key: string, a: string) => { setFix((x) => ({ ...x, [key]: { ...x[key], amount: a } })); setDoneAmt(false); };
+  const dropLeft = (key: string, cur: string[], ing: string) => { setFix((x) => ({ ...x, [key]: { ...x[key], left: cur.filter((v) => v !== ing) } })); setDoneAmt(false); };
 
   const mealName = meal === "lunch" ? "昼食" : "おやつ";
   const draftVal = draft ?? analysis?.comment ?? "";
   const hasCmt = !!analysis?.comment;
   // 手入力の量を上書きしてしまう料理
-  const overwrite = (analysis?.dishes ?? []).filter((d) => {
+  const overwrite = (edited?.dishes ?? []).filter((d) => {
     const e = rec?.meals?.[meal]?.[d.key];
     return d.amount && e?.a && !e.ai && e.a !== d.amount;
   });
   const applyAmt = () => {
-    if (!analysis) return;
+    if (!edited) return;
     if (overwrite.length && confirm !== "amt") { setConfirm("amt"); return; }
     setConfirm(null);
-    p.onApplyAmt(analysis);
+    p.onApplyAmt(edited);
     setDoneAmt(true);
   };
   const applyBoth = () => {
-    if (!analysis) return;
+    if (!edited) return;
     if (!doneAmt && overwrite.length && confirm !== "both") { setConfirm("both"); return; }
     setConfirm(null);
-    p.onApplyBoth(doneAmt ? null : analysis, hasCmt && !doneCmt ? draftVal : null);
+    p.onApplyBoth(doneAmt ? null : edited, hasCmt && !doneCmt ? draftVal : null);
     setDoneAmt(true);
     if (hasCmt) setDoneCmt(true);
   };
@@ -177,26 +194,25 @@ export default function PhotoSheet(p: Props) {
 
         {analysis && !analyzing && (
           <div className={s.aiBox}>
-            <div className={s.chips}><b style={{ fontSize: 14 }}>AIの推定</b><span className={s.chipAl}>確認して反映してください</span></div>
-            {analysis.dishes.map((d) => (
-              <div key={d.key} className={s.aiDish}>
-                <div>
+            <div className={s.chips}><b style={{ fontSize: 14 }}>AIの推定</b><span className={s.chipAl}>違うところはタップして直せます</span></div>
+            {(edited?.dishes ?? []).map((d) => (
+              <div key={d.key} className={s.aiEdit}>
+                <div className={s.aiEditName}>
                   {d.name}
-                  {d.left.length > 0 && <> <span className={s.chipAl}>{d.left.join("・")} 残し</span></>}
+                  {d.left.map((ing) => (
+                    <button key={ing} type="button" className={s.aiLeft} aria-label={`${ing}の残しを取り消す`} onClick={() => dropLeft(d.key, d.left, ing)}>{ing} 残し ×</button>
+                  ))}
                 </div>
-                <div className={s.aiAmt}>
-                  {d.amount ?? "判断できず"}
-                  {d.confidence != null && (
-                    <small className={d.confidence < 0.5 ? s.lowConf : undefined}>
-                      確からしさ {Math.round(d.confidence * 100)}%{d.confidence < 0.5 ? "・自信が低い" : ""}
-                    </small>
-                  )}
+                <div className={s.amts} style={{ gridTemplateColumns: `repeat(${PHOTO_AMOUNTS.length},minmax(0,1fr))` }} role="group" aria-label={`${d.name}の食べた量`}>
+                  {PHOTO_AMOUNTS.map((a) => (
+                    <button key={a} type="button" className={`${s.amt} ${isFull(a) ? s.amtFull : s.amtLow}`} aria-pressed={d.amount === a} onClick={() => setAmt(d.key, a)}>{a}</button>
+                  ))}
                 </div>
+                {!d.amount && <small className={s.hint}>写真から判断できませんでした。選んでください</small>}
               </div>
             ))}
-            {analysis.notes && <p className={s.hint}>AIのメモ：{analysis.notes}</p>}
             <div className={s.applyRow}>
-              <div>① 食べた量・残した食材<small>入力欄に入れます。あとから直せます</small></div>
+              <div>① 食べた量・残した食材<small>上の内容を入力欄に入れます。反映したあとも入力欄で直せます</small></div>
               {doneAmt ? <span className={s.donePill}>反映済み</span> : <button className={`${s.ghost} ${s.small}`} onClick={applyAmt}>反映する</button>}
             </div>
             {confirm && (

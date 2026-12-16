@@ -212,3 +212,9 @@
 .calTodayCell{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .calSel{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--ink)}
 .calDot{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--green-ink)}
+
+/* AIの推定を直す */
+.aiEdit{display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.aiEdit:last-of-type{border-bottom:none}
+.aiEditName{font-size:13px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.aiLeft{font-size:11px;padding:4px 8px;border-radius:999px;border:none;background:var(--orange-bg);color:var(--orange-ink);font-weight:700;cursor:pointer;min-height:28px}

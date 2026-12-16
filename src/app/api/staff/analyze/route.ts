@@ -75,7 +75,10 @@ export async function POST(req: Request) {
     const client = new Anthropic(ws ? { defaultHeaders: { "anthropic-workspace-id": ws } } : {});
     const res = await client.messages.create({
       model,
-      max_tokens: 8000,
+      // 速さを優先：考える時間を取らず、短い JSON だけを返させる
+      max_tokens: 2000,
+      // Haiku 5.5 は disabled、Sonnet 5.5 は disabled を受け付けないので between_tools（考える段階を省く）
+      thinking: model === "claude-sonnet-5-5" ? { type: "between_tools" } : { type: "disabled" },
       output_config: { effort: "low", format: { type: "json_schema", schema: OUTPUT_SCHEMA as unknown as Record<string, unknown> } },
       messages: [{ role: "user", content }],
     });
