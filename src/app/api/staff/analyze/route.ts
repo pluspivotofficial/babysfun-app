@@ -86,7 +86,11 @@ export async function POST(req: Request) {
     await record(true, result, sec);
     return NextResponse.json({ ok: true, model, sec, result, created_at: new Date().toISOString() });
   } catch (e) {
-    await record(false, null, null);
+    // 原因を追えるように、API が返した理由を Vercel のログと解析の記録に残す（写真や鍵は含まれない）
+    const reason = e instanceof Error ? e.message.slice(0, 500) : String(e).slice(0, 500);
+    console.error("[ai_analyze]", e instanceof Anthropic.APIError ? e.status : "-", reason);
+    await record(false, { error: reason }, null);
+    if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(reason)) return fail("no_credit", 400);
     if (e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.AuthenticationError) return fail("not_granted", e.status);
     if (e instanceof Anthropic.RateLimitError) return fail("rate_limited", 429);
     if (e instanceof Anthropic.APIError && typeof e.status === "number") return fail("server_error", e.status);

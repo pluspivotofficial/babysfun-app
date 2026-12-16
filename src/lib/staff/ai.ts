@@ -102,6 +102,7 @@ export function normalizeAi(raw: unknown, dishes: ResolvedDish[]): AiResult {
 export function aiErrorText(code: string, status?: number): string {
   switch (code) {
     case "not_granted": return "AIの利用が許可されませんでした";
+    case "no_credit": return "AIのクレジットが足りません。管理者に、Claude Console の Billing でクレジットを入れてもらってください";
     case "rate_limited": return "混み合っています。少し待ってからもう一度お試しください";
     case "server_error": return `解析サーバーがエラーを返しました（${status ?? "?"}）`;
     case "not_connected": return "AI解析がつながっていません";
