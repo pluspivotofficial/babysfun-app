@@ -52,12 +52,25 @@ export async function loadMenuItems(facilityId: string, from: string, to: string
   return expandItems((data ?? []) as MenuItem[]);
 }
 
-/** menu_days を期間で読む（日付の昇順） */
+/**
+ * 献立がある日を期間で読む（日付の昇順）。
+ * 日付は献立そのもの（menu_items）から拾い、日ごとの補足（menu_days）があれば重ねる。
+ * 管理画面の献立の取り込みは menu_days を書かないので、menu_items だけの日も「献立がある日」として扱う。
+ */
 export async function loadMenuDays(facilityId: string, from: string, to: string): Promise<MenuDay[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("menu_days").select("date,protein,method,red,yellow,green,nutrition").eq("facility_id", facilityId)
-    .gte("date", from).lte("date", to).order("date");
-  return (data ?? []) as MenuDay[];
+  const [{ data: extra }, { data: dates }] = await Promise.all([
+    supabase.from("menu_days").select("date,protein,method,red,yellow,green,nutrition").eq("facility_id", facilityId)
+      .gte("date", from).lte("date", to).order("date"),
+    // 園・日ごとに1行にまとめた一覧（保護者は自分の園の分だけ読める）
+    supabase.from("admin_menu_days").select("served_on").eq("facility_id", facilityId).gte("served_on", from).lte("served_on", to).order("served_on"),
+  ]);
+  const byDate = new Map<string, MenuDay>();
+  for (const r of (dates ?? []) as { served_on: string }[]) {
+    byDate.set(r.served_on, { date: r.served_on, protein: null, method: null, red: null, yellow: null, green: null, nutrition: null });
+  }
+  for (const d of (extra ?? []) as MenuDay[]) byDate.set(d.date, d);
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** 献立がある日の一覧（前後の日への移動用） */

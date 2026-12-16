@@ -47,7 +47,7 @@ async function From({ searchParams }: { searchParams: SP }) {
   let body: React.ReactNode;
   if (!k) body = <p className="p">お子さまの情報がまだ届いていません。</p>;
   else if (tab === "daily") body = await DailyTab({ ctx, kids, k, ki, base: date, sel: isDate(one(sp.d)) ? one(sp.d)! : date, dq: base.date, link });
-  else if (tab === "menu") body = await MenuTab({ ctx, kids, base: date, week: Number(one(sp.week) ?? 0), ws: one(sp.ws), kindP: one(sp.kind), link, food: `/app/food${qs(base)}` });
+  else if (tab === "menu") body = await MenuTab({ ctx, kids, base: date, week: Number(one(sp.week) ?? 0), ws: one(sp.ws), mP: one(sp.m), kindP: one(sp.kind), link, food: `/app/food${qs(base)}` });
   else body = await NewsTab({ facilityId: ctx.family.facility_id, hasBaby: kids.some((c) => c.type === "baby"), link, food: `/app/food${qs(base)}` });
 
   return (
@@ -164,8 +164,8 @@ async function DailyTab({ ctx, kids, k, ki, base, sel, dq, link }: { ctx: Ctx; k
   );
 }
 
-async function MenuTab({ ctx, kids, base, week, ws, kindP, link }: {
-  ctx: Ctx; kids: Kid[]; base: string; week: number; ws: string | undefined; kindP: string | undefined; link: (e: Record<string, string | number | undefined>) => string; food: string;
+async function MenuTab({ ctx, kids, base, week, ws, mP, kindP, link }: {
+  ctx: Ctx; kids: Kid[]; base: string; week: number; ws: string | undefined; mP: string | undefined; kindP: string | undefined; link: (e: Record<string, string | number | undefined>) => string; food: string;
 }) {
   const fac = ctx.family.facility_id;
   const babies = kids.filter((c) => c.type === "baby"), others = kids.filter((c) => c.type !== "baby");
@@ -173,19 +173,24 @@ async function MenuTab({ ctx, kids, base, week, ws, kindP, link }: {
   const b = babies[0], gk = others.find((c) => c.type === "infant") ?? others[0];
   const wk = week === 1 || week === 2 ? week : 0;
   const mon0 = mondayOf(base);
-  const start = wk === 2 ? base.slice(0, 8) + "01" : isDate(ws) ? mondayOf(ws) : addDays(mon0, wk * 7);
+  // カレンダー：今月から12か月前までの月を選べる（今月より先は「来週」で見る）
+  const thisM = base.slice(0, 7);
+  const minM = monthAdd(thisM, -12);
+  const calM = mP && /^\d{4}-\d{2}$/.test(mP) && mP <= thisM && mP >= minM ? mP : thisM;
+  const start = wk === 2 ? calM + "-01" : isDate(ws) ? mondayOf(ws) : addDays(mon0, wk * 7);
   const end = wk === 2 ? fmtDay(new Date(parseDay(start).getFullYear(), parseDay(start).getMonth() + 1, 0)) : addDays(start, 5);
   const [days, items] = await Promise.all([loadMenuDays(fac, start, end), loadMenuItems(fac, start, end)]);
   const selTab = wk === 2 ? 2 : start === mon0 ? 0 : start === addDays(mon0, 7) ? 1 : -1;
   const kindQ = kind === "baby" && others.length ? "baby" : undefined;
   const tabLink = (w: number) => link({ tab: "menu", week: w || undefined, kind: kindQ });
+  const monLink = (m: string) => link({ tab: "menu", week: 2, m: m === thisM ? undefined : m, kind: kindQ });
   const of = (dd: string) => items.filter((i) => i.served_on === dd);
-  const title = wk === 2 ? `1ヶ月（${parseDay(start).getMonth() + 1}月）` : `${selTab === 1 ? "来週" : selTab === 0 ? "今週" : ""} ${md(start)}〜${parseDay(end).getDate()}`.trim();
+  const title = wk === 2 ? `${parseDay(start).getFullYear()}年${parseDay(start).getMonth() + 1}月の献立` : `${selTab === 1 ? "来週" : selTab === 0 ? "今週" : ""} ${md(start)}〜${parseDay(end).getDate()}`.trim();
 
   return (
     <>
       <div className="tabs" role="tablist" aria-label="期間" style={{ gridTemplateColumns: "repeat(3,minmax(0,1fr))" }}>
-        {(["今週", "来週", "1ヶ月"] as const).map((l, i) => <Link key={l} className="tab" role="tab" aria-selected={selTab === i} href={tabLink(i)} scroll={false}>{l}</Link>)}
+        {(["今週", "来週", "カレンダー"] as const).map((l, i) => <Link key={l} className="tab" role="tab" aria-selected={selTab === i} href={tabLink(i)} scroll={false}>{l}</Link>)}
       </div>
       {kind === "baby" ? (
         <section className="card" style={{ gap: 8, background: "var(--blue-bg)", boxShadow: "none" }}>
@@ -202,6 +207,9 @@ async function MenuTab({ ctx, kids, base, week, ws, kindP, link }: {
       {days.length === 0 && <p className="p" style={{ margin: "0 4px", color: "var(--sub)" }}>この期間の献立は、まだ届いていません。</p>}
       {wk === 2 ? (
         <>
+          <MonthCalendar month={calM} today={base} menuDates={days.map((x) => x.date)}
+            prev={calM > minM ? monLink(monthAdd(calM, -1)) : null} next={calM < thisM ? monLink(monthAdd(calM, 1)) : null}
+            dayHref={(dd) => link({ tab: "menu", ws: mondayOf(dd), kind: kindQ }) + `#day-${dd}`} />
           <section className="card" style={{ gap: 0, padding: "6px 16px" }}>
             {days.map((x) => {
               const main = kind === "baby" ? dishesFor(b, of(x.date), "lunch")[1]?.name : (dishesFor(gk, of(x.date), "lunch").find((i) => i.main) ?? dishesFor(gk, of(x.date), "lunch")[0])?.name;
@@ -233,6 +241,7 @@ function DayCard({ x, items, kind, b, gk, today }: { x: MenuDay; items: MenuItem
       <section className="card" style={st} id={`day-${x.date}`}>
         {head}
         <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4, fontSize: 14 }}>{lunch.map((it, i) => <li key={it.key} style={i === 1 ? { fontWeight: 700 } : undefined}>{it.name}</li>)}</ul>
+        {lunch.length === 0 && <p className="p" style={{ margin: 0, fontSize: 13, color: "var(--sub)" }}>この日の離乳食（{b.stage ?? ""}）の献立は、まだ届いていません。</p>}
         {snack.length > 0 && <p style={{ margin: 0, fontSize: 13, color: "var(--green-ink)", fontWeight: 500 }}>おやつ：{snack.map((s) => s.name).join("・")}</p>}
         {b.allergies.length > 0 && <span className="chip al" style={{ alignSelf: "flex-start" }}>{b.allergies.join("・")} 除去で提供</span>}
       </section>
@@ -277,5 +286,51 @@ async function NewsTab({ facilityId, hasBaby, link, food }: { facilityId: string
         </section>
       ))}
     </>
+  );
+}
+
+/** "YYYY-MM" を n か月ずらす */
+function monthAdd(m: string, n: number): string {
+  const d = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+const CAL_WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+/** 献立のカレンダー（1か月）。献立がある日は押すとその週の献立へ */
+function MonthCalendar({ month, today, menuDates, prev, next, dayHref }: {
+  month: string; today: string; menuDates: string[]; prev: string | null; next: string | null; dayHref: (d: string) => string;
+}) {
+  const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7)) - 1;
+  const first = new Date(y, m, 1).getDay();
+  const last = new Date(y, m + 1, 0).getDate();
+  const has = new Set(menuDates);
+  const cells: (string | null)[] = Array.from({ length: first }, () => null);
+  for (let d = 1; d <= last; d++) cells.push(`${month}-${String(d).padStart(2, "0")}`);
+  const nav: React.CSSProperties = { minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 12, border: "1.5px solid var(--line2)", background: "#fff", textDecoration: "none", fontSize: 13 };
+  return (
+    <section className="card" style={{ gap: 8 }} aria-label={`${y}年${m + 1}月の献立カレンダー`}>
+      <div className="row" style={{ alignItems: "center" }}>
+        {prev ? <Link href={prev} scroll={false} style={nav} aria-label="前の月">‹ 前月</Link> : <span style={{ ...nav, opacity: 0.3 }} aria-hidden="true">‹ 前月</span>}
+        <b style={{ fontSize: 16 }}>{y}年{m + 1}月</b>
+        {next ? <Link href={next} scroll={false} style={nav} aria-label="次の月">次月 ›</Link> : <span style={{ ...nav, opacity: 0.3 }} aria-hidden="true">次月 ›</span>}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 4 }}>
+        {CAL_WD.map((w, i) => <span key={w} style={{ textAlign: "center", fontSize: 11, color: i === 0 ? "#C2410C" : i === 6 ? "#1D4ED8" : "var(--sub)" }}>{w}</span>)}
+        {cells.map((d, i) => {
+          if (!d) return <span key={`e${i}`} />;
+          const n = Number(d.slice(8));
+          const isToday = d === today;
+          const base: React.CSSProperties = { minHeight: 44, borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: 14, textDecoration: "none", color: "var(--ink)", ...(isToday ? { boxShadow: "inset 0 0 0 2px var(--ink)" } : {}) };
+          if (!has.has(d)) return <span key={d} style={{ ...base, color: "#B8B5AD" }}>{n}</span>;
+          return (
+            <Link key={d} href={dayHref(d)} style={{ ...base, background: "var(--cream)", fontWeight: 700 }} aria-label={`${m + 1}月${n}日の献立${isToday ? "（今日）" : ""}`}>
+              {n}<span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--green-ink)" }} />
+            </Link>
+          );
+        })}
+      </div>
+      <span className="muted" style={{ fontSize: 11 }}>色の付いた日に献立があります。押すとその日の献立を見られます。</span>
+    </section>
   );
 }
