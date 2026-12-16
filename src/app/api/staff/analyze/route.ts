@@ -89,7 +89,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, model, sec, result, created_at: new Date().toISOString() });
   } catch (e) {
     // 原因を追えるように、API が返した理由を Vercel のログと解析の記録に残す（写真や鍵は含まれない）
-    const reason = e instanceof Error ? e.message.slice(0, 500) : String(e).slice(0, 500);
+    const wsNote = process.env.ANTHROPIC_WORKSPACE_ID?.trim() ? "[Workspace指定あり] " : "[Workspace指定なし] ";
+    const reason = wsNote + (e instanceof Error ? e.message.slice(0, 500) : String(e).slice(0, 500));
     console.error("[ai_analyze]", e instanceof Anthropic.APIError ? e.status : "-", reason);
     await record(false, { error: reason }, null);
     if (e instanceof Anthropic.BadRequestError && /credit balance/i.test(reason)) return fail("no_credit", 400);
