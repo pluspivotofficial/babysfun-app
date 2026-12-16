@@ -264,7 +264,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     update(c.id, (r) => {
       for (const d of ds) {
         const a = d.amount as Amount;
-        r.meals[meal][d.key] = { a, left: a === "完食" || a === "おかわり" ? [] : d.left, reason: "", ai: true, ai_a: a } as DishEntry;
+        r.meals[meal][d.key] = { a, left: a === "完食" || a === "おかわり" ? [] : d.left, reason: "", ai: true, ai_a: (d.aiAmount !== undefined ? d.aiAmount : a) ?? a } as DishEntry;
       }
       return r;
     });

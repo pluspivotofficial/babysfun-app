@@ -93,7 +93,7 @@ export default function PhotoSheet(p: Props) {
       const f = fix[d.key];
       const amount = f && "amount" in f ? f.amount ?? null : d.amount;
       const left = amount && amount === "完食" ? [] : f?.left ?? d.left;
-      return { ...d, amount, left };
+      return { ...d, amount, left, aiAmount: d.amount };
     }),
   } : null;
   const setAmt = (key: string, a: string) => { setFix((x) => ({ ...x, [key]: { ...x[key], amount: a } })); setDoneAmt(false); };
