@@ -32,7 +32,7 @@
 .hdrSub{font-size:11px;color:var(--sub);margin:0 0 2px}
 .hdrName{font-size:17px;font-weight:700;margin:0}
 .hdrRight{display:flex;gap:6px;align-items:center;flex-shrink:0}
-.datePill{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.datePill{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap;border:none;min-height:36px;color:var(--ink);font-family:inherit;cursor:pointer;max-width:100%}
 .howBtn{min-height:40px;border-radius:999px;border:1.5px solid var(--ink);background:#fff;font-size:13px;font-weight:700;padding:0 12px;cursor:pointer}
 .viewTabs{display:flex;gap:6px;margin-top:10px}
 .viewTab{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line2);background:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}

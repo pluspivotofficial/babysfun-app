@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { logEvent } from "@/lib/events";
 import { logout } from "@/app/staff/login/actions";
-import { dateLabel, nowTimeJST } from "@/lib/dates";
+import { addDays, dateLabel, nowTimeJST, todayJST } from "@/lib/dates";
 import { dishesFor } from "@/lib/domain/menu";
 import { childState, needsMilk, type ChildState } from "@/lib/domain/records";
 import { isFull, type Amount, type MealId } from "@/lib/domain/constants";
@@ -321,6 +321,18 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     if (complete) { ev("tutorial_complete", { steps: 5 }); toast("準備OK。まず「まとめて完食」から始めましょう"); }
   };
 
+  // 日付の切り替え（今日から30日前まで）。保存を流してから、その日の画面を開き直す
+  const today = useMemo(() => todayJST(), []);
+  const dateChoices = useMemo(() => {
+    const list = Array.from({ length: 30 }, (_, i) => addDays(today, -i));
+    return list.includes(date) ? list : [date, ...list];
+  }, [today, date]);
+  const pickDate = async (d: string) => {
+    if (d === date) return;
+    await flushAll();
+    router.push(d === today ? "/staff" : `/staff?date=${encodeURIComponent(d)}`);
+  };
+
   const doLogout = async (switchOnly: boolean) => {
     await flushAll();
     await logout();
@@ -377,7 +389,9 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
               <p className={s.hdrName}>{facility.name}</p>
             </div>
             <div className={s.hdrRight}>
-              <span className={s.datePill}>{dateLabel(date)}</span>
+              <select className={s.datePill} value={date} aria-label="入力する日付" onChange={(e) => void pickDate(e.target.value)}>
+                {dateChoices.map((d) => <option key={d} value={d}>{dateLabel(d)}{d === today ? "・今日" : ""}</option>)}
+              </select>
               <button className={s.howBtn} onClick={() => setWelcome(true)}>使い方</button>
             </div>
           </div>
