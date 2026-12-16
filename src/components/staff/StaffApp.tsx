@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { logEvent } from "@/lib/events";
 import { logout } from "@/app/staff/login/actions";
-import { addDays, dateLabel, nowTimeJST, todayJST } from "@/lib/dates";
+import { dateLabel, nowTimeJST } from "@/lib/dates";
+import DateCalendar from "./DateCalendar";
 import { dishesFor } from "@/lib/domain/menu";
 import { childState, needsMilk, type ChildState } from "@/lib/domain/records";
 import { isFull, type Amount, type MealId } from "@/lib/domain/constants";
@@ -231,6 +232,22 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     ev("photo_upload", { child: c.id, meal, kind });
     return true;
   };
+  const deletePhoto = async (c: Child, meal: MealId, kind: "after" | "sample"): Promise<boolean> => {
+    const old = photoFor(c, meal)[kind];
+    if (!old) return true;
+    const { error } = await supa.from("meal_photos").delete().eq("id", old.id);
+    if (error) { toast("写真を削除できませんでした。通信を確かめてください"); return false; }
+    void supa.storage.from("meal-photos").remove([old.storage_path]);
+    setPhotos((ps) => ps.filter((x) => x.id !== old.id));
+    if (kind === "after") {
+      // 食後写真がなくなったら、その写真のAI結果も使わない。記録は「修正あり」にする
+      setAnalyses((as) => as.filter((a) => !(a.child_id === c.id && a.meal === meal)));
+      update(c.id, (r) => r, { forceEdited: true });
+    }
+    ev("photo_delete", { child: c.id, meal, kind });
+    toast("写真を削除しました");
+    return true;
+  };
   const analyze = async (c: Child, meal: MealId): Promise<{ ok: true } | { ok: false; error: string; status?: number }> => {
     try {
       const res = await fetch("/api/staff/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ childId: c.id, date, meal }) });
@@ -321,16 +338,14 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     if (complete) { ev("tutorial_complete", { steps: 5 }); toast("準備OK。まず「まとめて完食」から始めましょう"); }
   };
 
-  // 日付の切り替え（今日から30日前まで）。保存を流してから、その日の画面を開き直す
-  const today = useMemo(() => todayJST(), []);
-  const dateChoices = useMemo(() => {
-    const list = Array.from({ length: 30 }, (_, i) => addDays(today, -i));
-    return list.includes(date) ? list : [date, ...list];
-  }, [today, date]);
+  // 日付の切り替え（今日の前後30日をカレンダーから）。保存を流してから、その日の画面を開き直す
+  const [calOpen, setCalOpen] = useState(false);
+  const closeCal = useCallback(() => setCalOpen(false), []);
   const pickDate = async (d: string) => {
+    setCalOpen(false);
     if (d === date) return;
     await flushAll();
-    router.push(d === today ? "/staff" : `/staff?date=${encodeURIComponent(d)}`);
+    router.push(d === ctx.dateRange.today ? "/staff" : `/staff?date=${encodeURIComponent(d)}`);
   };
 
   const doLogout = async (switchOnly: boolean) => {
@@ -389,9 +404,9 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
               <p className={s.hdrName}>{facility.name}</p>
             </div>
             <div className={s.hdrRight}>
-              <select className={s.datePill} value={date} aria-label="入力する日付" onChange={(e) => void pickDate(e.target.value)}>
-                {dateChoices.map((d) => <option key={d} value={d}>{dateLabel(d)}{d === today ? "・今日" : ""}</option>)}
-              </select>
+              <button type="button" className={s.datePill} aria-haspopup="dialog" aria-label={`入力する日：${dateLabel(date)}。押すとカレンダーで選べます`} onClick={() => setCalOpen(true)}>
+                {dateLabel(date)} ▾
+              </button>
               <button className={s.howBtn} onClick={() => setWelcome(true)}>使い方</button>
             </div>
           </div>
@@ -491,12 +506,14 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
         <SendSheet clsName={clsName} ready={readyKids} todo={todoKids} recs={recs}
           onClose={() => setSheet(null)} onSend={async () => { setSheet(null); await send(readyKids, false); }} />
       )}
+      {calOpen && <DateCalendar date={date} range={ctx.dateRange} onPick={(d) => void pickDate(d)} onClose={closeCal} />}
       {sheet?.kind === "photo" && photoSheet && (
         <PhotoSheet key={`${photoSheet.id}|${sheet.meal}`}
           child={photoSheet} meal={sheet.meal} date={date} index={phIdx + 1} total={phOrder.length} nextKid={phNext}
           rec={recs[photoSheet.id] ?? null} dishes={dishes(photoSheet, sheet.meal)} after={phFor?.after ?? null} sample={phFor?.sample ?? null}
           analysis={phAn?.result ?? null} ai={ctx.ai}
           onUpload={(kind, f) => uploadPhoto(photoSheet, sheet.meal, kind, f)}
+          onDelete={(kind) => deletePhoto(photoSheet, sheet.meal, kind)}
           onAnalyze={() => analyze(photoSheet, sheet.meal)}
           onApplyAmt={(r) => applyAmt(photoSheet, sheet.meal, r)}
           onApplyCmt={(t) => { applyCmt(photoSheet, sheet.meal, t); toast("ひとことに反映しました"); }}

@@ -52,6 +52,8 @@ export interface StaffCtx {
   messages: StaffMessage[];
   staff: StaffMember[];
   ai: { connected: boolean; model: string };
+  /** 日付の切り替えで選べる範囲（今日の前後30日）と、そのうち献立がある日 */
+  dateRange: { from: string; to: string; today: string; menuDates: string[] };
 }
 
 export type { DishEntry, MealsData, MilkEntry };

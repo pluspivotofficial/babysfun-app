@@ -194,3 +194,21 @@
 @media (prefers-reduced-motion:reduce){.spot,.bubble{transition:none}}
 
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:13px;z-index:60;max-width:calc(100% - 32px);text-align:center}
+
+/* 日付のカレンダー */
+.calNote{margin:0;font-size:12px;color:var(--sub);line-height:1.7;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.calDotSample{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green-ink);margin:0 2px}
+.calToday{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;min-height:32px;margin-left:auto}
+.calMonth{display:flex;flex-direction:column;gap:6px}
+.calTitle{margin:0;font-size:14px;font-weight:700}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calWd{text-align:center;font-size:11px;color:var(--sub);padding:2px 0}
+.calDay{position:relative;min-height:44px;border:none;border-radius:10px;background:#F6F4EE;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+.calDay:disabled{background:transparent;color:#C9C6BE;cursor:default;font-weight:500}
+.calDay:disabled .calDot{display:none}
+.calSun{color:#C2410C}
+.calSat{color:#1D4ED8}
+.calDay.calSun:disabled,.calDay.calSat:disabled{color:#C9C6BE}
+.calTodayCell{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.calSel{background:var(--yellow);box-shadow:inset 0 0 0 2px var(--ink)}
+.calDot{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--green-ink)}

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth/roles";
 import { expandItems } from "@/lib/domain/menu";
 import type { Child, MenuItem } from "@/lib/domain/types";
+import { addDays, todayJST } from "@/lib/dates";
 import { pickModel } from "./ai";
 import type { AnalysisRow, PhotoRow, Rec, StaffCtx, StaffMember, StaffMessage } from "./types";
 
@@ -12,6 +13,18 @@ export async function loadStaff(date: string): Promise<StaffCtx> {
   const me = role.staff;
   const db = await createClient();
   const fid = me.facility_id;
+  // 前後30日のうち献立がある日（1回に取れる行数に上限があるので分けて取る。ほかの読み込みと並べて進める）
+  const today = todayJST();
+  const from = addDays(today, -30), to = addDays(today, 30);
+  const menuDatesP = (async () => {
+    const set = new Set<string>();
+    for (let a = 0; a < 20000; a += 1000) {
+      const { data } = await db.from("menu_items").select("served_on").eq("facility_id", fid).gte("served_on", from).lte("served_on", to).order("served_on").order("id").range(a, a + 999);
+      for (const r of data ?? []) set.add(r.served_on as string);
+      if (!data || data.length < 1000) break;
+    }
+    return [...set];
+  })();
   const [fac, cls, kids, items, recs, photos, analyses, msgs, staff, setting] = await Promise.all([
     db.from("facilities").select("id,code,name").eq("id", fid).single(),
     db.from("classes").select("id,name,age_label,sort").eq("facility_id", fid).order("sort"),
@@ -79,5 +92,6 @@ export async function loadStaff(date: string): Promise<StaffCtx> {
     messages,
     staff: (staff.data ?? []) as StaffMember[],
     ai: { connected: !!process.env.ANTHROPIC_API_KEY, model: pickModel(setting.data?.value) },
+    dateRange: { from, to, today, menuDates: await menuDatesP },
   };
 }

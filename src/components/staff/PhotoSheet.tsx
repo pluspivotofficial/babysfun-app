@@ -15,6 +15,7 @@ interface Props {
   rec: Rec | null; dishes: ResolvedDish[]; after: PhotoRow | null; sample: PhotoRow | null;
   analysis: AiResult | null; ai: { connected: boolean; model: string };
   onUpload: (kind: "after" | "sample", f: File) => Promise<boolean>;
+  onDelete: (kind: "after" | "sample") => Promise<boolean>;
   onAnalyze: () => Promise<{ ok: true } | { ok: false; error: string; status?: number }>;
   onApplyAmt: (r: AiResult) => void;
   onApplyCmt: (t: string) => void;
@@ -29,6 +30,7 @@ export default function PhotoSheet(p: Props) {
   const { child, meal, rec, analysis, ai } = p;
   const [uploading, setUploading] = useState<"after" | "sample" | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<{ code: string; status?: number } | null>(null);
   const [doneAmt, setDoneAmt] = useState(false);
   const [doneCmt, setDoneCmt] = useState(false);
@@ -65,6 +67,19 @@ export default function PhotoSheet(p: Props) {
       setDraft(null);
       if (ai.connected) void run();
     }
+  };
+
+  const del = async (kind: "after" | "sample") => {
+    const msg = kind === "sample"
+      ? "配膳見本の写真を削除しますか？\nこのクラスのほかの子の見本としても使われなくなります。"
+      : "食べ終わったあとの写真を削除しますか？\nAIの推定も消えます。配信済みなら、保護者の画面からも写真が消えます。";
+    if (!window.confirm(msg)) return;
+    setUploading(kind);
+    setDeleting(true);
+    const ok = await p.onDelete(kind);
+    setDeleting(false);
+    setUploading(null);
+    if (ok && kind === "after") { setError(null); setDoneAmt(false); setDoneCmt(false); setDraft(null); }
   };
 
   const mealName = meal === "lunch" ? "昼食" : "おやつ";
@@ -113,7 +128,7 @@ export default function PhotoSheet(p: Props) {
             <b>配膳見本（クラスで1枚・任意）</b>
             <div className={s.slotImg}>{p.sample?.url ? <img src={p.sample.url} alt="配膳見本" /> : "あると精度が上がります"}</div>
             <label className={`${s.fileBtn} ${p.sample ? s.fileBtnGhost : ""}`}>
-              {uploading === "sample" ? "保存しています…" : p.sample ? "撮り直す" : "見本を撮る"}
+              {uploading === "sample" ? (deleting ? "削除しています…" : "保存しています…") : p.sample ? "撮り直す" : "見本を撮る"}
               <input type="file" accept="image/*" capture="environment" aria-label="配膳見本の写真" disabled={!!uploading}
                 onChange={(e) => { void pick("sample", e.target.files?.[0]); e.target.value = ""; }} />
             </label>
@@ -122,12 +137,17 @@ export default function PhotoSheet(p: Props) {
               <input type="file" accept="image/*" aria-label="配膳見本の写真を写真フォルダから選ぶ" disabled={!!uploading}
                 onChange={(e) => { void pick("sample", e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+            {p.sample && (
+              <button type="button" className={`${s.ghost} ${s.small}`} disabled={!!uploading} onClick={() => void del("sample")}>
+                写真を削除
+              </button>
+            )}
           </div>
           <div className={s.slot}>
             <b>食べ終わったあと</b>
             <div className={s.slotImg}>{p.after?.url ? <img src={p.after.url} alt="食べ終わったあとの写真" /> : <>トレーを真上から<br />顔や名札が写らないように</>}</div>
             <label className={`${s.fileBtn} ${p.after ? s.fileBtnGhost : ""}`}>
-              {uploading === "after" ? "保存しています…" : p.after ? "撮り直す" : "📷 撮影する"}
+              {uploading === "after" ? (deleting ? "削除しています…" : "保存しています…") : p.after ? "撮り直す" : "📷 撮影する"}
               <input type="file" accept="image/*" capture="environment" aria-label="食べ終わったあとの写真" disabled={!!uploading}
                 onChange={(e) => { void pick("after", e.target.files?.[0]); e.target.value = ""; }} />
             </label>
@@ -136,6 +156,11 @@ export default function PhotoSheet(p: Props) {
               <input type="file" accept="image/*" aria-label="食べ終わったあとの写真を写真フォルダから選ぶ" disabled={!!uploading}
                 onChange={(e) => { void pick("after", e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+            {p.after && (
+              <button type="button" className={`${s.ghost} ${s.small}`} disabled={!!uploading} onClick={() => void del("after")}>
+                写真を削除
+              </button>
+            )}
           </div>
         </div>
 
