@@ -118,3 +118,40 @@
 .adm code{white-space:nowrap;font-size:12px}
 .adm .tag.al{white-space:normal}
 .adm td.nw{white-space:nowrap}
+
+/* ===== baby's fun! ブランド（見た目だけ。案C「番組表」をベースに babysfun.jp の色・部品へ） ===== */
+.adm{--abg:#F2F3F5;letter-spacing:.03em}
+.adm .shell{background:linear-gradient(90deg,var(--cream) 218px,#222 218px,#222 220px,transparent 220px)}
+.adm .side{background:var(--cream);color:#222;box-shadow:inset -2px 0 0 #222}
+.adm .side .logo small{color:var(--orange);font-weight:700;letter-spacing:.1em}
+.adm .side .logo b{color:#222;font-size:20px;letter-spacing:.1em}
+.adm .side nav{gap:4px}
+.adm .side nav a{color:#222;border-radius:999px;font-weight:700;padding:10px 16px}
+.adm .side nav a:hover{background:#fff}
+.adm .side nav a[aria-current=page]{background:#222;color:#fff}
+.adm .side .links{color:#555}
+.adm .side .links a{color:#222}
+.adm .side .foot{color:#555}
+.adm .side .foot button{border:2px solid #222;color:#222;background:#fff;border-radius:999px;padding:6px 14px;font-weight:700}
+.adm .ph h1{font-size:24px;letter-spacing:.08em}
+.adm .ph h1::before{content:"＼ Sketchbook ／";display:block;color:var(--orange);font-size:11px;letter-spacing:.14em;margin-bottom:4px}
+.adm .card{border-radius:20px;box-shadow:none}
+.adm .card h2{letter-spacing:.08em}
+.adm .btn{border-radius:999px;border:2px solid #222;font-weight:700}
+.adm .btn:hover:not(:disabled){background:var(--cream)}
+.adm .btn.danger{border-color:var(--ng)}
+.adm .kpi{border-radius:20px;box-shadow:none}
+.adm .kpi .val{color:var(--orange)}
+.adm .meter2{height:10px;border-radius:999px}
+.adm .meter2 i{background:#222;border-radius:999px}
+.adm .meter2 i.ok{background:var(--green)}
+.adm .tw{border:2px solid #222;border-radius:14px}
+.adm th{background:#222;color:#fff}
+.adm th button{color:#fff}
+.adm tbody tr.click:hover{background:var(--cream)}
+.adm input[type=text],.adm input[type=email],.adm input[type=password],.adm input[type=search],.adm input:not([type]),.adm select{border:2px solid #DDD;border-radius:12px}
+.adm input:focus,.adm select:focus{border-color:#222;outline:none}
+.adm .note,.adm .warn,.adm .idbox,.adm .pinbox{border-radius:16px}
+.adm .funnel .bar{background:var(--orange);border-radius:0 999px 999px 0}
+.adm .drop{border-radius:20px;background:#fff}
+.adm .drop.on{border-color:#222;background:var(--cream)}

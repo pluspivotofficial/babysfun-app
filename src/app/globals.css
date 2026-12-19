@@ -114,3 +114,51 @@ nav.tabbar a[aria-current=page] svg{background:var(--yellow)}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== baby's fun! ブランド（babysfun.jp の書体・色・部品に合わせる。機能には関係しない見た目だけ） ===== */
+body{letter-spacing:.04em;font-weight:500;line-height:1.6}
+h1,h2,h3{letter-spacing:.05em}
+.app{background:var(--cream)}
+@media (min-width:600px){.app{box-shadow:0 0 0 1px #EFE3BB,0 10px 40px rgba(0,0,0,.06)}}
+.hdr{padding:18px 20px 14px;background:#fff}
+.hdr small{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:700;font-size:11px;padding:2px 8px;margin-bottom:8px;letter-spacing:.06em}
+.hdr h1{font-size:20px;letter-spacing:.04em}
+.subhdr{background:#fff;padding:12px 8px 12px}
+.subhdr h1{letter-spacing:.08em}
+.iconbtn{border:2px solid var(--ink);background:#fff}
+.iconbtn.back{border:2px solid var(--ink);margin-left:6px;margin-right:6px;width:40px;height:40px}
+.content{padding-top:16px}
+.card{border-radius:20px;box-shadow:none;padding:18px}
+.card h2{letter-spacing:.04em}
+/* ＼ Label ／ の見出し（babysfun.jp のセクション見出し） */
+.eyebrow{display:block;text-align:center;color:var(--orange);font-weight:700;font-size:12px;letter-spacing:.12em;margin:0}
+.eyebrow::before{content:"＼ "}
+.eyebrow::after{content:" ／"}
+.band{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:700;padding:2px 10px;letter-spacing:.06em}
+.btn{letter-spacing:.08em}
+.btn.ghost{border:2px solid var(--ink)}
+.btn.orange{background:var(--orange);color:#fff}
+.banner{border-radius:20px}
+.banner .t{letter-spacing:.08em}
+.dish{border-radius:20px}
+.kids{padding-top:12px;background:#fff}
+.kid{border-radius:999px;border-width:2px;padding-right:16px}
+.kid[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kid[aria-selected=true] span.s{color:#ddd}
+.tab{border-radius:999px;border:2px solid var(--ink);font-weight:700}
+.opt,.food{border-width:2px}
+.stat,.ratio div{background:#fff;border:2px solid var(--yellow)}
+.stat b,.ratio b{color:var(--orange)}
+.nutr b{color:var(--orange)}
+.num{background:var(--yellow)}
+.chip.y{background:var(--yellow)}
+textarea,input.text,select.text{border:2px solid var(--line2);background:#fff}
+textarea:focus,input.text:focus,select.text:focus{border-color:var(--ink);outline:none}
+.alert{border:none;border-radius:16px}
+nav.tabbar{border-top:none;box-shadow:0 -2px 0 var(--ink);padding-top:8px}
+nav.tabbar a{font-weight:700;color:#777}
+nav.tabbar a[aria-current=page]{color:var(--ink)}
+.sheet{border-radius:24px 24px 0 0}
+.center-page{background:var(--cream)}
+.center-page .card{border-radius:24px}
+.eyebrow.l{text-align:left}

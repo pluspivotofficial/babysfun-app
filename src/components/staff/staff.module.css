@@ -218,3 +218,42 @@
 .aiEdit:last-of-type{border-bottom:none}
 .aiEditName{font-size:13px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .aiLeft{font-size:11px;padding:4px 8px;border-radius:999px;border:none;background:var(--orange-bg);color:var(--orange-ink);font-weight:700;cursor:pointer;min-height:28px}
+
+/* ===== baby's fun! ブランド（見た目だけ。案C「番組表」をベースに babysfun.jp の色・部品へ） ===== */
+.card{border-radius:20px}
+.h1,.h2{letter-spacing:.08em}
+.eyebrow{color:var(--orange);font-weight:700;letter-spacing:.1em}
+.bigInput,.pinInput{border-radius:16px}
+.primary{border-radius:999px;letter-spacing:.08em}
+.ghost{border-radius:999px}
+.staffBtn{border-radius:18px;border:2px solid transparent;background:#fff}
+.staffBtn[aria-pressed=true]{border-color:var(--ink)}
+.hdr{background:var(--yellow);margin:0 -14px;padding:12px 14px 12px;box-shadow:0 2px 0 var(--ink)}
+.hdrName{letter-spacing:.08em}
+.hdrSub{color:var(--ink)}
+.howBtn{border:2px solid var(--ink)}
+.viewTab{border-radius:999px;border:2px solid var(--ink);font-weight:700}
+.clsTab{border-radius:16px;border:2px solid transparent}
+.clsTab[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.clsTab[aria-selected=true] span{color:var(--yellow)}
+.mealTab{border:2px solid var(--ink);font-weight:700}
+.prog{border-radius:20px}
+.progTop b{letter-spacing:.06em}
+.bar{height:12px;border-radius:999px;border:2px solid var(--ink);background:#fff}
+.bulk{border-radius:999px;letter-spacing:.06em}
+.kid{border-radius:20px}
+.av{background:var(--ink);color:var(--yellow);border-radius:12px}
+.amt{border-radius:999px}
+.camBtn,.fileBtn{border-radius:999px}
+.oneBtn{border-radius:999px}
+.absBtn{border-radius:999px;border-width:2px}
+.footer{background:var(--ink);color:#fff;box-shadow:none}
+.footerTxt span{color:#FFB37A}
+.sendBtn{background:var(--yellow);color:var(--ink);border-radius:999px;letter-spacing:.06em}
+.sheet{border-radius:24px 24px 0 0}
+.msg{border-radius:20px}
+.pinShow{border-radius:20px}
+.calSel{background:var(--yellow)}
+.staffBtn{background:var(--cream)}
+.staffBtn[aria-pressed=true]{background:var(--ink)}
+.sendBtn:disabled{background:#4A4A4A;color:#AAA;opacity:1}

@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Zen_Kaku_Gothic_New } from "next/font/google";
+import { Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
 
-const zen = Zen_Kaku_Gothic_New({ weight: ["400", "500", "700"], subsets: ["latin"], display: "swap", preload: false });
+// baby's fun! の書体（秀英丸ゴシック）に近い丸ゴシック。Adobe Fonts のキットを入れたら --brand-font を差し替える
+const zen = Zen_Maru_Gothic({ weight: ["400", "500", "700"], subsets: ["latin"], display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "おうちごはん",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FFFDF6" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FFF5D4" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

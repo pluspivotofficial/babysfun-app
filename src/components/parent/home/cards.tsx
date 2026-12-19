@@ -39,7 +39,8 @@ export function PhotoBox({ url, alt, label, height }: { url: string | null; alt:
 export function TodaySimple({ k, rec, compact, href }: { k: Kid; rec: ParentRecord | null; compact?: boolean; href: string }) {
   const call = callOf(k);
   return (
-    <section className="card" style={{ gap: 12, border: "2px solid var(--yellow)" }} aria-label={`${call}の今日の食べた量と残した食材`}>
+    <section className="card" style={{ gap: 12, border: "3px solid var(--yellow)" }} aria-label={`${call}の今日の食べた量と残した食材`}>
+      <span className="eyebrow l" aria-hidden="true">Today</span>
       <div className="row" style={{ alignItems: "flex-start", gap: 8 }}>
         <h2 style={{ fontSize: 19, lineHeight: 1.4 }}>{call}の今日<span style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--sub)" }}>食べた量・残した食材</span></h2>
         <RecBadge rec={rec} />
@@ -140,11 +141,12 @@ export function MealOfDayCard({ k, label, title, date, lunch, snack }: { k: Kid;
 export function FoodCheckCard({ k, picked, total, last, href }: { k: Kid; picked: number; total: number; last: { label: string; date: string; reaction: string | null } | null; href: string }) {
   const stage = k.home_stage ?? k.stage ?? "";
   return (
-    <section className="card" style={{ gap: 10, border: "2px solid var(--orange)" }}>
+    <section className="card" style={{ gap: 10, border: "3px solid var(--orange)" }}>
+      <span className="eyebrow l" aria-hidden="true">Food check</span>
       <h2 style={{ fontSize: 16 }}>{callOf(k)}の食材チェック</h2>
-      <div style={{ background: "var(--blue-bg)", borderRadius: 12, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+      <div style={{ background: "var(--cream)", borderRadius: 14, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <b style={{ fontSize: 15 }}>{stage}の食材チェック</b>
-        <b style={{ fontSize: 24, lineHeight: 1 }}>{picked}<span style={{ fontSize: 15, color: "var(--sub2)" }}> / {total}</span></b>
+        <b style={{ fontSize: 26, lineHeight: 1, color: "var(--orange)" }}>{picked}<span style={{ fontSize: 15, color: "var(--sub2)" }}> / {total}</span></b>
       </div>
       {last && <span className="muted">最近試した食材：{last.label}（{md(last.date)}{last.reaction ? `・${last.reaction}` : ""}）</span>}
       <Link className="btn sm" href={href} style={{ alignSelf: "flex-start" }}>おうちで試した食材を記録する</Link>
@@ -171,6 +173,7 @@ export function HomeLogCard({ k, count, before, after, low, logHref, nutriHref }
   const hasPhoto = !!(before || after);
   return (
     <section className="card" style={{ gap: 10 }}>
+      <span className="eyebrow l" aria-hidden="true">Home</span>
       <div className="row"><h2 style={{ fontSize: 16 }}>{callOf(k)}のおうちごはん</h2><span className={`chip${hasPhoto || count ? " ok" : ""}`}>{hasPhoto ? "今夜の写真あり" : count ? `今日 ${count}品 記録` : "今日はまだ"}</span></div>
       {hasPhoto && (
         <div className="grid2" style={{ gap: 8 }}>
