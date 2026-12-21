@@ -19,7 +19,7 @@ export function Sidebar() {
     <aside className="side">
       <div className="logo">
         {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
-        <img src="/brand/logo.svg" alt="baby's fun!" width={150} height={35} />
+        <img src="/brand/logo.svg" alt="baby's fun" width={160} height={28} />
         <small>Sketchbook 管理画面</small><b>おうちごはん</b>
       </div>
       <nav aria-label="管理メニュー">

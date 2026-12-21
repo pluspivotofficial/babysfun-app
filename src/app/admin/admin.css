@@ -160,7 +160,7 @@
 .adm{--abg:var(--cream)}
 .adm .shell{background:linear-gradient(90deg,#fff 219px,#E5E5E5 219px,#E5E5E5 220px,transparent 220px)}
 .adm .side{background:#fff;box-shadow:inset -1px 0 0 #E5E5E5;padding:22px 14px}
-.adm .side .logo img{display:block;height:32px;width:auto;margin-bottom:8px}
+.adm .side .logo img{display:block;height:28px;width:auto;margin-bottom:10px}
 .adm .side .logo small{font-size:11px}
 .adm .side .logo b{font-size:15px}
 .adm .side nav a:hover{background:var(--cream)}

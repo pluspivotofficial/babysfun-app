@@ -166,7 +166,7 @@ nav.tabbar a[aria-current=page]{color:var(--ink)}
 /* ===== 案G「ステッカーとごほうび」（デザイン案Gに合わせる。見た目だけで、機能には関係しない） ===== */
 /* ロゴのヘッダー */
 .bhdr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;background:#fff;border-bottom:1px solid #E5E5E5}
-.bhdr .logo{display:block;height:30px;width:auto}
+.bhdr .logo{display:block;height:26px;width:auto}
 .bhdr small{display:block;font-size:11px;color:var(--sub);margin-top:3px;letter-spacing:.04em;font-weight:500}
 .subhdr{border-bottom:1px solid #E5E5E5}
 /* きょうだい：小さな丸いボタン */

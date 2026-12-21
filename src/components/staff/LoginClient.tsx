@@ -64,7 +64,7 @@ export default function LoginClient({ initialFac, date, showTestHint }: { initia
         <div className={s.wrapLogin}>
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
-            <img src="/brand/logo.svg" alt="baby's fun!" width={150} height={35} style={{ display: "block", marginBottom: 10 }} />
+            <img src="/brand/logo.svg" alt="baby's fun" width={171} height={30} style={{ display: "block", marginBottom: 10 }} />
             <p className={s.eyebrow}>おうちごはん</p>
             <h1 className={s.h1}>保育園の管理画面</h1>
           </div>

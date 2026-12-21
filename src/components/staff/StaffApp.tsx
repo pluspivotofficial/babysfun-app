@@ -459,7 +459,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
           <div className={s.hdrTop}>
             <div style={{ minWidth: 0 }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
-              <img className={s.hdrLogo} src="/brand/logo.svg" alt="baby's fun!" width={110} height={26} />
+              <img className={s.hdrLogo} src="/brand/logo.svg" alt="baby's fun" width={125} height={22} />
               <p className={s.hdrSub}>おうちごはん｜保育園の管理画面・園ID {facility.code}・入力：{me.name}さん</p>
               <p className={s.hdrName}>{facility.name}</p>
             </div>

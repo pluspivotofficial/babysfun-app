@@ -27,7 +27,7 @@ export function BrandHeader({ title, sub, right }: { title: string; sub?: string
     <header className="bhdr">
       <div style={{ minWidth: 0 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
-        <img className="logo" src="/brand/logo.svg" alt="baby's fun!" width={128} height={30} />
+        <img className="logo" src="/brand/logo.svg" alt="baby's fun" width={148} height={26} />
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", marginTop: 3, fontSize: 11, color: "var(--sub)" }}>
           {sub && <span>{sub}・</span>}
           <h1 style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "var(--sub2)", letterSpacing: ".04em" }}>{title}</h1>

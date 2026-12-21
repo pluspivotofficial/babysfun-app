@@ -286,7 +286,7 @@
 
 /* ===== 案G（保護者アプリと同じ見た目：白いロゴヘッダー・細い線・黄色のピル）===== */
 .hdr{background:#fff;box-shadow:none;border-bottom:1px solid #E5E5E5}
-.hdrLogo{display:block;height:24px;width:auto;margin-bottom:2px}
+.hdrLogo{display:block;height:22px;width:auto;margin-bottom:4px}
 .hdrSub{color:var(--sub)}
 .datePill{background:var(--cream);border:1px solid #F0E6C2}
 .howBtn{border-width:1.5px}
