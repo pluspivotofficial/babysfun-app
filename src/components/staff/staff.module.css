@@ -283,3 +283,23 @@
 .ai_error{background:var(--orange-bg);color:var(--orange-ink)}
 .ai_result{background:var(--yellow);color:var(--ink)}
 .ai_applied{background:var(--green-bg);color:var(--green-ink)}
+
+/* ===== 案G（保護者アプリと同じ見た目：白いロゴヘッダー・細い線・黄色のピル）===== */
+.hdr{background:#fff;box-shadow:none;border-bottom:1px solid #E5E5E5}
+.hdrLogo{display:block;height:24px;width:auto;margin-bottom:2px}
+.hdrSub{color:var(--sub)}
+.datePill{background:var(--cream);border:1px solid #F0E6C2}
+.howBtn{border-width:1.5px}
+.viewTab{border-width:1.5px}
+.viewTab[aria-selected=true]{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.clsTab{border:1px solid #F0E6C2}
+.clsTab[aria-selected=true]{background:var(--yellow);border-color:var(--ink);color:var(--ink)}
+.clsTab[aria-selected=true] span{color:var(--ink)}
+.mealTab{border-width:1.5px}
+.card,.prog,.kid,.msg{border:1px solid #F0E6C2}
+.kidTodo{border:2px solid var(--yellow)}
+.bar{border-width:1.5px}
+.bulk{background:var(--orange)}
+.bulk:disabled{background:#FCD2B4}
+.av{background:var(--yellow);color:var(--ink);border-radius:50%}
+.primary{background:var(--ink)}

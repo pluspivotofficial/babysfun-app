@@ -63,7 +63,9 @@ export default function LoginClient({ initialFac, date, showTestHint }: { initia
       <main className={s.page}>
         <div className={s.wrapLogin}>
           <div>
-            <p className={s.eyebrow}>baby&apos;s fun! おうちごはん</p>
+            {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
+            <img src="/brand/logo.svg" alt="baby's fun!" width={150} height={35} style={{ display: "block", marginBottom: 10 }} />
+            <p className={s.eyebrow}>おうちごはん</p>
             <h1 className={s.h1}>保育園の管理画面</h1>
           </div>
           <form method="post" className={s.card} onSubmit={(e) => { e.preventDefault(); void doLookup(code); }}>

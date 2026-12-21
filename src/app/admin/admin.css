@@ -155,3 +155,27 @@
 .adm .funnel .bar{background:var(--orange);border-radius:0 999px 999px 0}
 .adm .drop{border-radius:20px;background:#fff}
 .adm .drop.on{border-color:#222;background:var(--cream)}
+
+/* ===== 案G（保護者アプリと同じ見た目：白地にロゴ・細い線・クリームの帯・黄色のタグ）===== */
+.adm{--abg:var(--cream)}
+.adm .shell{background:linear-gradient(90deg,#fff 219px,#E5E5E5 219px,#E5E5E5 220px,transparent 220px)}
+.adm .side{background:#fff;box-shadow:inset -1px 0 0 #E5E5E5;padding:22px 14px}
+.adm .side .logo img{display:block;height:32px;width:auto;margin-bottom:8px}
+.adm .side .logo small{font-size:11px}
+.adm .side .logo b{font-size:15px}
+.adm .side nav a:hover{background:var(--cream)}
+.adm .side nav a[aria-current=page]{background:var(--yellow);color:#222}
+.adm .side .foot button{border-width:1.5px}
+.adm main{padding:28px 32px 64px}
+.adm .ph h1{font-size:26px}
+.adm .card,.adm .kpi{background:#fff;border:1px solid #F0E6C2}
+.adm .pill{border-radius:4px;padding:4px 10px}
+.adm .tw{border:1px solid #E5E5E5}
+.adm th{background:var(--yellow);color:#222}
+.adm th button{color:#222}
+.adm .btn{border-width:1.5px}
+.adm .btn.pri{background:var(--orange);border-color:var(--orange)}
+.adm .btn.pri:hover:not(:disabled){background:#E86100}
+.adm .btn[aria-pressed=true],.adm .btn[role=tab][aria-selected=true]{background:#222;border-color:#222}
+.adm .note{background:#E3F7FE}
+.adm .idbox{background:var(--cream);border:1px solid #F0E6C2}

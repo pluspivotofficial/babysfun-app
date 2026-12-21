@@ -17,7 +17,11 @@ export function Sidebar() {
   const router = useRouter();
   return (
     <aside className="side">
-      <div className="logo"><small>Sketchbook 管理画面</small><b>おうちごはん</b></div>
+      <div className="logo">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
+        <img src="/brand/logo.svg" alt="baby's fun!" width={150} height={35} />
+        <small>Sketchbook 管理画面</small><b>おうちごはん</b>
+      </div>
       <nav aria-label="管理メニュー">
         {NAV.map((n) => {
           const cur = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
