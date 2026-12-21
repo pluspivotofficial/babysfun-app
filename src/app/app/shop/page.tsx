@@ -5,7 +5,7 @@ import CONTENT from "@/lib/content";
 import { loadFamily } from "@/lib/parent/load";
 import { pickDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { TabBar } from "@/components/parent/Shell";
+import { TabBar, BrandHeader } from "@/components/parent/Shell";
 import { ScreenView } from "@/components/parent/b/ScreenView";
 import { headcount, loadPlanMode } from "@/lib/parent/b/data";
 import { mdw, planDates, setPrice } from "@/lib/parent/b/plan";
@@ -43,7 +43,7 @@ async function Inner({ searchParams }: { searchParams: Promise<Record<string, st
   const price = setPrice(mode, ppl);
   return (
     <>
-      <header className="hdr"><div><h1>買い物リスト</h1><small style={{ margin: "4px 0 0" }}>作り置き{light ? 2 : 5}品・大人{n.adults}人＋子ども{n.kids}人分</small></div></header>
+      <BrandHeader title={`買い物リスト（作り置き${light ? 2 : 5}品・大人${n.adults}人＋子ども${n.kids}人分）`} />
       <main className="content">
         <ScreenView screen="shop" familyId={ctx.family.id} facilityId={ctx.family.facility_id} />
         <ShopClient

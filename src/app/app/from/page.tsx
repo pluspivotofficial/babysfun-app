@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { IconBack, IconChev } from "@/components/icons";
-import { TabBar } from "@/components/parent/Shell";
+import { TabBar, BrandHeader } from "@/components/parent/Shell";
 import { callOf, protoDayFor, qs } from "@/components/parent/home/helpers";
 import { kidIndex, loadDay, type SP } from "@/components/parent/home/load";
 import Loading from "@/components/parent/home/Loading";
@@ -9,7 +9,8 @@ import Track from "@/components/parent/home/Track";
 import CONTENT from "@/lib/content";
 import { addDays, dow, fmtDay, md, mondayOf, parseDay } from "@/lib/dates";
 import { dishesFor } from "@/lib/domain/menu";
-import type { Child, MenuItem } from "@/lib/domain/types";
+import type { Child, MenuItem, Publication } from "@/lib/domain/types";
+import { LEVEL } from "@/lib/domain/constants";
 import { portion } from "@/lib/parent/labels";
 import { loadMenuDays, loadMenuItems, nutFor, type MenuDay } from "@/lib/parent/record";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ async function From({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <header className="hdr"><div><small>{ctx.facility.name}</small><h1>園からの配信</h1></div></header>
+      <BrandHeader sub={ctx.facility.name} title="園からの配信" />
       {seg}
       <main className="content">{body}</main>
       <TabBar active="from" kid={ki} extra={dateQ} />
@@ -180,6 +181,17 @@ async function MenuTab({ ctx, kids, base, week, ws, mP, kindP, link }: {
   const start = wk === 2 ? calM + "-01" : isDate(ws) ? mondayOf(ws) : addDays(mon0, wk * 7);
   const end = wk === 2 ? fmtDay(new Date(parseDay(start).getFullYear(), parseDay(start).getMonth() + 1, 0)) : addDays(start, 5);
   const [days, items] = await Promise.all([loadMenuDays(fac, start, end), loadMenuItems(fac, start, end)]);
+  // カレンダー（案G）：配信済みの記録がある日に「よく食べた／残しあり」の色を付ける。記録は配信済みのものを読むだけ
+  const done: Record<string, "ok" | "part"> = {};
+  const calKid = kind === "baby" ? b : gk;
+  if (wk === 2 && calKid && calKid.type !== "toddler") {
+    const supabase = await createClient();
+    const { data: pubs } = await supabase.from("meal_record_publications").select("date,payload").eq("child_id", calKid.id).gte("date", start).lte("date", end);
+    for (const p of (pubs ?? []) as Pick<Publication, "date" | "payload">[]) {
+      const as = Object.values(p.payload?.meals ?? {}).flatMap((m) => Object.values(m ?? {}).map((v) => v?.a as string | null | undefined)).filter((x): x is string => !!x);
+      if (as.length) done[p.date] = as.every((x) => (LEVEL[x] ?? 0) >= 3) ? "ok" : "part";
+    }
+  }
   const selTab = wk === 2 ? 2 : start === mon0 ? 0 : start === addDays(mon0, 7) ? 1 : -1;
   const kindQ = kind === "baby" && others.length ? "baby" : undefined;
   const tabLink = (w: number) => link({ tab: "menu", week: w || undefined, kind: kindQ });
@@ -207,7 +219,7 @@ async function MenuTab({ ctx, kids, base, week, ws, mP, kindP, link }: {
       {days.length === 0 && <p className="p" style={{ margin: "0 4px", color: "var(--sub)" }}>この期間の献立は、まだ届いていません。</p>}
       {wk === 2 ? (
         <>
-          <MonthCalendar month={calM} today={base} menuDates={days.map((x) => x.date)}
+          <MonthCalendar month={calM} today={base} menuDates={days.map((x) => x.date)} done={done}
             prev={calM > minM ? monLink(monthAdd(calM, -1)) : null} next={calM < thisM ? monLink(monthAdd(calM, 1)) : null}
             dayHref={(dd) => link({ tab: "menu", ws: mondayOf(dd), kind: kindQ }) + `#day-${dd}`} />
           <section className="card" style={{ gap: 0, padding: "6px 16px" }}>
@@ -298,8 +310,8 @@ function monthAdd(m: string, n: number): string {
 const CAL_WD = ["日", "月", "火", "水", "木", "金", "土"];
 
 /** 献立のカレンダー（1か月）。献立がある日は押すとその週の献立へ */
-function MonthCalendar({ month, today, menuDates, prev, next, dayHref }: {
-  month: string; today: string; menuDates: string[]; prev: string | null; next: string | null; dayHref: (d: string) => string;
+function MonthCalendar({ month, today, menuDates, done, prev, next, dayHref }: {
+  month: string; today: string; menuDates: string[]; done: Record<string, "ok" | "part">; prev: string | null; next: string | null; dayHref: (d: string) => string;
 }) {
   const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7)) - 1;
   const first = new Date(y, m, 1).getDay();
@@ -324,13 +336,16 @@ function MonthCalendar({ month, today, menuDates, prev, next, dayHref }: {
           const base: React.CSSProperties = { minHeight: 44, borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: 14, textDecoration: "none", color: "var(--ink)", ...(isToday ? { boxShadow: "inset 0 0 0 2px var(--ink)" } : {}) };
           if (!has.has(d)) return <span key={d} style={{ ...base, color: "#B8B5AD" }}>{n}</span>;
           return (
-            <Link key={d} href={dayHref(d)} style={{ ...base, background: "var(--cream)", fontWeight: 700 }} aria-label={`${m + 1}月${n}日の献立${isToday ? "（今日）" : ""}`}>
-              {n}<span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--green-ink)" }} />
+            <Link key={d} href={dayHref(d)} style={{ ...base, background: "var(--cream)", fontWeight: 700 }} aria-label={`${m + 1}月${n}日の献立${done[d] === "ok" ? "・よく食べた" : done[d] === "part" ? "・残しあり" : ""}${isToday ? "（今日）" : ""}`}>
+              {n}<span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid var(--ink)", background: done[d] === "ok" ? "var(--green)" : done[d] === "part" ? "var(--yellow)" : "#fff" }} />
             </Link>
           );
         })}
       </div>
-      <span className="muted" style={{ fontSize: 11 }}>色の付いた日に献立があります。押すとその日の献立を見られます。</span>
+      <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", fontSize: 11, fontWeight: 700 }} aria-hidden="true">
+        {([["var(--green)", "完食・ほぼ完食"], ["var(--yellow)", "残しあり"], ["#fff", "記録なし・これからの献立"]] as const).map(([c, l]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><i style={{ width: 12, height: 12, borderRadius: 6, border: "2px solid var(--ink)", background: c, display: "inline-block" }} />{l}</span>)}
+      </div>
+      <span className="muted" style={{ fontSize: 11 }}>丸のある日に献立があります。押すとその日の献立を見られます。</span>
     </section>
   );
 }

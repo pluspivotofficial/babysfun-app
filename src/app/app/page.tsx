@@ -3,15 +3,15 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import Loading from "@/components/parent/home/Loading";
 import { IconGear } from "@/components/icons";
-import { KidSwitcher, TabBar } from "@/components/parent/Shell";
+import { KidSwitcher, TabBar, BrandHeader } from "@/components/parent/Shell";
 import { dishesFor } from "@/lib/domain/menu";
 import { recordable } from "@/lib/parent/labels";
 import {
-  FoodCheckCard, HomeLogCard, MealOfDayCard, MenuOnlyCard, PickupCard, PlanBanner, TodaySimple, TonightSmall,
+  Band, FoodCheckCard, HomeLogCard, MealOfDayCard, MenuOnlyCard, MenuTape, Noticed, PickupCard, PlanBanner, TodaySimple, TonightSmall,
 } from "@/components/parent/home/cards";
 import Oyatsu from "@/components/parent/home/Oyatsu";
 import Track from "@/components/parent/home/Track";
-import { foodTotal, kidTabs, qs, slotNow, tonightInfo, type Slot } from "@/components/parent/home/helpers";
+import { callOf, foodTotal, kidTabs, qs, slotNow, tonightInfo, type Slot } from "@/components/parent/home/helpers";
 import { foodCheckSummary, homeLogSummary, kidIndex, leftByKid, loadDay, tonightFor, nextMenuDay, type SP } from "@/components/parent/home/load";
 
 export const metadata = { title: "ホーム｜おうちごはん" };
@@ -40,10 +40,8 @@ async function Home({ searchParams }: { searchParams: SP }) {
   const kids = ctx.children;
   const ids = { familyId: ctx.family.id, facilityId: ctx.family.facility_id };
   const header = (
-    <header className="hdr">
-      <div><small>{ctx.facility.name}</small><h1>{ctx.family.last_name}さんちのおうちごはん</h1></div>
-      <Link className="iconbtn" aria-label="設定" href={`/app/settings${dateQ ? "?" + dateQ : ""}`}><IconGear /></Link>
-    </header>
+    <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`}
+      right={<Link className="iconbtn" aria-label="設定" href={`/app/settings${dateQ ? "?" + dateQ : ""}`}><IconGear /></Link>} />
   );
   if (!kids.length) {
     return (
@@ -69,62 +67,71 @@ async function Home({ searchParams }: { searchParams: SP }) {
   const tonightHref = href("/app/tonight");
   const fromHref = href("/app/from", { tab: "daily" });
 
+  // 案G：ホームは色の帯を縦に並べる（中身のカードと機能は前と同じ）
+  const tonightBand = (key: string) => <Band key={key} tone="cream" ey="Tonight" title="今夜のおうちごはん"><TonightSmall t={t} href={tonightHref} /></Band>;
   const slotCard = async (withToday: boolean): Promise<ReactNode> => {
-    if (slot === "morning") return <MealOfDayCard k={k} label="朝 7:00" title="今日の給食" date={lunch.length ? date : null} lunch={lunch} snack={snack} />;
-    if (slot === "pickup") return <>{!withToday && <PickupCard k={k} rec={rec} href={todayHref} />}<TonightSmall t={t} href={tonightHref} /></>;
+    if (slot === "morning") return <Band tone="yel" ey="Morning" label="今日の給食"><MealOfDayCard k={k} label="朝 7:00" title="今日の給食" date={lunch.length ? date : null} lunch={lunch} snack={snack} /></Band>;
+    if (slot === "pickup") return <>{!withToday && <Band tone="cream" label={`${callOf(k)}の今日`}><PickupCard k={k} rec={rec} href={todayHref} /></Band>}{tonightBand("t")}</>;
     if (slot === "night") {
       const n = await nextMenuDay(ctx.family.facility_id, d.days, date);
-      return <MealOfDayCard k={k} label="夜 20:00" title="明日の給食" date={n.date} lunch={dishesFor(k, n.items, "lunch")} snack={dishesFor(k, n.items, "snack")} />;
+      return <Band tone="sky" ey="Tomorrow" label="明日の給食"><MealOfDayCard k={k} label="夜 20:00" title="明日の給食" date={n.date} lunch={dishesFor(k, n.items, "lunch")} snack={dishesFor(k, n.items, "snack")} /></Band>;
     }
     return (
-      <>
+      <Band tone="wh" ey="Friday" title="週末の作り置き">
         <PlanBanner title={`${ctx.family.last_name}さんちの週末作り置き`} desc="来週の園ごはんと被らない作り置きです。" href={href("/app/plan")} />
         <Oyatsu />
-      </>
+      </Band>
     );
   };
 
   let body: ReactNode[];
   if (!recordable(k)) {
-    body = [<MenuOnlyCard key="m" k={k} lunch={lunch} snack={snack} href={fromHref} />, <TonightSmall key="t" t={t} href={tonightHref} />];
+    body = [<Band key="m" tone="cream" label={`${callOf(k)}の今日の給食`}><MenuOnlyCard k={k} lunch={lunch} snack={snack} href={fromHref} /></Band>, tonightBand("t")];
   } else if (style === "a") {
-    const sc: [string, string, ReactNode][] = [[href("/app/from", { tab: "menu" }), "献立表", I.cal()], [href("/app/plan"), "作り置き", I.pot()], [href("/app/homelog"), "ごはん記録", I.camera()], [href("/app/shokuiku"), "豆知識", I.leaf()]];
+    const sc: [string, string, string][] = [[href("/app/from", { tab: "menu" }), "献立表", "var(--blue)"], [href("/app/plan"), "作り置き", "var(--yellow)"], [href("/app/homelog"), "ごはん記録", "var(--green)"], [href("/app/shokuiku"), "豆知識", "var(--orange)"]];
     body = [
       <TodaySimple key="s" k={k} rec={rec} href={todayHref} />,
-      <TonightSmall key="t" t={t} href={tonightHref} />,
-      <nav key="sc" aria-label="ショートカット" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8, textAlign: "center" }}>
-        {sc.map(([h, l, i]) => <Link key={l} href={h} style={{ minHeight: 64, borderRadius: 14, background: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, fontSize: 12, textDecoration: "none" }}>{i}{l}</Link>)}
-      </nav>,
+      <Noticed key="n" rec={rec} />,
+      tonightBand("t"),
+      <Band key="sc" tone="wh" label="ショートカット">
+        <nav aria-label="ショートカット" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 8, textAlign: "center" }}>
+          {sc.map(([h, l, c]) => <Link key={l} href={h} style={{ minHeight: 76, borderRadius: 16, border: "2px solid var(--ink)", background: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 12, fontWeight: 700, textDecoration: "none" }}><span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: 14, background: c }} />{l}</Link>)}
+        </nav>
+      </Band>,
     ];
   } else if (style === "c") {
     const tiles: [string, string, ReactNode][] = [[tonightHref, "今夜なにつくる", I.pot(36)], [href("/app/from", { tab: "menu" }), "献立表", I.cal(36)], [href("/app/homelog"), "ごはん記録", I.camera(36)], [href("/app/shokuiku"), "豆知識", I.leaf(36)], [href("/app/plan"), "作り置き", I.cart(36)], [todayHref, "今日の様子", I.photo(36)]];
     body = [
       <TodaySimple key="s" k={k} rec={rec} compact href={todayHref} />,
-      <nav key="tiles" aria-label="メニュー" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12 }}>
-        {tiles.map(([h, l, i]) => <Link key={l} href={h} style={{ minHeight: 120, borderRadius: 20, background: "#fff", boxShadow: "0 2px 8px rgba(0,0,0,.05)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 17, fontWeight: 700, textDecoration: "none" }}>{i}{l}</Link>)}
-      </nav>,
+      <Band key="tiles" tone="wh" label="メニュー">
+        <nav aria-label="メニュー" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12 }}>
+          {tiles.map(([h, l, i]) => <Link key={l} href={h} style={{ minHeight: 120, borderRadius: 20, border: "2px solid var(--ink)", background: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, fontSize: 17, fontWeight: 700, textDecoration: "none" }}>{i}{l}</Link>)}
+        </nav>
+      </Band>,
     ];
   } else {
     // ab（おすすめ）と b（コンパクト）：今日の様子＋時間帯で変わる枠
-    body = [<TodaySimple key="s" k={k} rec={rec} compact={style === "b"} href={todayHref} />, <div key="slot" style={{ display: "contents" }}>{await slotCard(true)}</div>];
+    body = [<TodaySimple key="s" k={k} rec={rec} compact={style === "b"} href={todayHref} />, <Noticed key="n" rec={rec} />, <div key="slot" style={{ display: "contents" }}>{await slotCard(true)}</div>];
   }
 
-  // 最初のカードのすぐ後ろに、食材チェックのカード（babyのときだけ）
+  // 今日の様子（と、きょう気づいたこと）のすぐ後ろに、食材チェック（babyのときだけ）
   if (k.type === "baby") {
     const fc = await foodCheckSummary(k.id);
-    body.splice(1, 0, <FoodCheckCard key="fc" k={k} picked={fc.picked} total={foodTotal(k)} last={fc.last} href={href("/app/food")} />);
+    const at = recordable(k) && style !== "c" ? 2 : 1;
+    body.splice(at, 0, <Band key="fc" tone="wh" ey="Food check" title="食材チェック"><FoodCheckCard k={k} picked={fc.picked} total={foodTotal(k)} last={fc.last} href={href("/app/food")} /></Band>);
   }
   // いちばん下に、おうちごはんのカード（recordableのときだけ）
   if (recordable(k)) {
     const hl = await homeLogSummary(k, date);
-    body.push(<HomeLogCard key="hl" k={k} count={hl.count} before={hl.before} after={hl.after} low={hl.low} logHref={href("/app/homelog", { slot: "夕" })} nutriHref={href("/app/nutri")} />);
+    body.push(<Band key="hl" tone="grn" ey="Home" title="おうちごはんの記録"><HomeLogCard k={k} count={hl.count} before={hl.before} after={hl.after} low={hl.low} logHref={href("/app/homelog", { slot: "夕" })} nutriHref={href("/app/nutri")} /></Band>);
   }
 
   return (
     <>
       {header}
       <KidSwitcher kids={kidTabs(kids, true)} current={ki} basePath="/app" extra={dateQ} />
-      <main className="content">{body}</main>
+      <MenuTape names={lunch.map((x) => x.name)} />
+      <main className="content bands">{body}</main>
       <TabBar active="home" kid={ki} extra={dateQ} />
       <Track key="track" screen="home" {...ids} records={rec ? [k.id] : []} date={date} />
     </>

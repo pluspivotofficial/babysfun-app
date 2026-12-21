@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { IconChev } from "@/components/icons";
-import { KidSwitcher, TabBar } from "@/components/parent/Shell";
+import { KidSwitcher, TabBar, BrandHeader } from "@/components/parent/Shell";
 import { MenuOnlyCard, Meter, NotSent, PlanBanner, RecBadge, TonightBig } from "@/components/parent/home/cards";
 import { callOf, kidTabs, planDesc, protoDayFor, qs, talkFor, tonightInfo } from "@/components/parent/home/helpers";
 import { kidIndex, leftByKid, loadDay, tonightFor, type SP } from "@/components/parent/home/load";
@@ -34,7 +34,7 @@ async function Today({ searchParams }: { searchParams: SP }) {
   const ki = kidIndex(sp, kids, true);
   const dq = dateQ ? date : undefined;
   const href = (path: string, kid: number, extra: Record<string, string | undefined> = {}) => path + qs({ kid: kid > 0 ? kid : undefined, ...extra, date: dq });
-  const header = <header className="hdr"><div><small>{ctx.facility.name}</small><h1>{ctx.family.last_name}さんちのおうちごはん</h1></div></header>;
+  const header = <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`} />;
   if (!kids.length) return <>{header}<main className="content"><p className="p">お子さまの情報がまだ届いていません。</p></main><TabBar active="home" extra={dateQ} /></>;
 
   const t = await tonightFor(ctx, date, tonightInfo(kids, leftByKid(records), day?.protein));

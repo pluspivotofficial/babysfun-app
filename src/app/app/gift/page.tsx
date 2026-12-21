@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { Loading } from "@/components/parent/b/Loading";
 import { loadFamily } from "@/lib/parent/load";
 import { ageLabel } from "@/lib/domain/age";
-import { TabBar } from "@/components/parent/Shell";
+import { TabBar, BrandHeader } from "@/components/parent/Shell";
 import { ScreenView } from "@/components/parent/b/ScreenView";
 import { GiftSurvey, OfferButton } from "./GiftSurvey";
 
@@ -23,7 +23,7 @@ async function Inner() {
         : []);
   return (
     <>
-      <header className="hdr"><div><h1>プレゼント</h1><small style={{ margin: "4px 0 0" }}>アンケートやモニターに参加して、サンプルをもらおう</small></div></header>
+      <BrandHeader title="プレゼント（アンケートやモニターに参加して、サンプルをもらおう）" />
       <main className="content">
         <ScreenView screen="gift" familyId={ctx.family.id} facilityId={ctx.family.facility_id} />
         <GiftSurvey />

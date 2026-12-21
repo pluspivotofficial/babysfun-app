@@ -21,6 +21,23 @@ export function TabBar({ active, kid, extra }: { active: Tab; kid?: number; extr
   );
 }
 
+/** ロゴのヘッダー（案G）。title は画面の見出し（小さく表示）、sub はその前に付ける園名など、right は右上のボタン */
+export function BrandHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+  return (
+    <header className="bhdr">
+      <div style={{ minWidth: 0 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
+        <img className="logo" src="/brand/logo.svg" alt="baby's fun!" width={128} height={30} />
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", marginTop: 3, fontSize: 11, color: "var(--sub)" }}>
+          {sub && <span>{sub}・</span>}
+          <h1 style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "var(--sub2)", letterSpacing: ".04em" }}>{title}</h1>
+        </div>
+      </div>
+      {right}
+    </header>
+  );
+}
+
 /** 戻るボタン付きのヘッダー */
 export function SubHeader({ title, back = "/app" }: { title: string; back?: string }) {
   return (
