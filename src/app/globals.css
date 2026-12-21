@@ -211,3 +211,34 @@ nav.tabbar a[aria-current=page] svg{padding:4px 15px}
 .gdark .big small{font-size:18px;color:#fff}
 .gbar{height:14px;border-radius:999px;background:#555;border:2px solid #fff;overflow:hidden}
 .gbar i{display:block;height:100%;background:var(--yellow)}
+/* ===== 情報量を増やす（余白を詰める）===== */
+.bhdr{padding:10px 16px}
+.sec{padding:18px 16px 20px;gap:10px}
+.sec .ey{font-size:12px}
+.sec > h2.t{margin:-6px 0 2px;font-size:18px;line-height:1.4}
+.sec .card{padding:12px 14px}
+.trio{padding:10px 4px}
+.trio b{font-size:18px}
+.trio small.pct{display:block;color:var(--sub);font-size:11px;font-weight:500}
+.gdark{padding:16px}
+.gdark .big{font-size:36px}
+.tapebar{padding:6px 0}
+.tapebar .in{font-size:13px}
+/* 右上の子どもの切り替え */
+.kidmenu{position:relative}
+.kidmenu > summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 4px;border:1.5px solid var(--ink);border-radius:999px;background:#fff;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+.kidmenu > summary::-webkit-details-marker{display:none}
+.kidmenu > summary .av{width:32px;height:32px;border-radius:50%;background:var(--yellow);display:flex;align-items:center;justify-content:center;font-size:13px}
+.kidmenu > summary::after{content:"▾";font-size:11px}
+.kidmenu[open] > summary::after{content:"▴"}
+.kidmenu .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid #E5E5E5;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;min-width:200px;display:flex;flex-direction:column}
+.kidmenu .menu a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 10px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:14px}
+.kidmenu .menu a .av{width:30px;height:30px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.kidmenu .menu a span.s{font-size:11px;color:var(--sub);margin-left:auto}
+.kidmenu .menu a[aria-current=true]{background:var(--cream);font-weight:700}
+.kidmenu .menu a[aria-current=true] .av{background:var(--yellow)}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.bhdr .logo{height:22px;flex-shrink:1;min-width:0;max-width:44%}
+.kidmenu > summary{max-width:46vw;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding-right:8px}
+.kidmenu > summary .av{width:30px;height:30px;flex-shrink:0}
+.bhdr .iconbtn{flex-shrink:0}

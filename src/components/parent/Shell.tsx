@@ -24,16 +24,16 @@ export function TabBar({ active, kid, extra }: { active: Tab; kid?: number; extr
 /** ロゴのヘッダー（案G）。title は画面の見出し（小さく表示）、sub はその前に付ける園名など、right は右上のボタン */
 export function BrandHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
-    <header className="bhdr">
-      <div style={{ minWidth: 0 }}>
+    <header className="bhdr" style={{ flexDirection: "column", alignItems: "stretch", gap: 4 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 小さなSVGのロゴ */}
         <img className="logo" src="/brand/logo.svg" alt="baby's fun" width={148} height={26} />
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", marginTop: 3, fontSize: 11, color: "var(--sub)" }}>
-          {sub && <span>{sub}・</span>}
-          <h1 style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "var(--sub2)", letterSpacing: ".04em" }}>{title}</h1>
-        </div>
+        {right}
       </div>
-      {right}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", fontSize: 11, color: "var(--sub)" }}>
+        {sub && <span>{sub}・</span>}
+        <h1 style={{ margin: 0, fontSize: 11, fontWeight: 700, color: "var(--sub2)", letterSpacing: ".04em" }}>{title}</h1>
+      </div>
     </header>
   );
 }
@@ -68,5 +68,31 @@ export function KidSwitcher({ kids, current, basePath, family, extra }: {
         </Link>
       ))}
     </div>
+  );
+}
+
+/** 右上の子どもの切り替え（2人以上のときだけ）。押すと一覧が開く。family=true で「家族全員」 */
+export function KidMenu({ kids, current, basePath, family, extra }: {
+  kids: { name: string; call: string; age: string; suffix?: string }[]; current: number; basePath: string; family?: boolean; extra?: string;
+}) {
+  if (kids.length < 2) return null;
+  const x = extra ? `&${extra}` : "";
+  const cur = current === -1 ? { av: "家", label: "家族全員" } : { av: kids[current]?.name[0] ?? "", label: (kids[current]?.call ?? "") + (kids[current]?.suffix ?? "") };
+  return (
+    <details className="kidmenu">
+      <summary aria-label={`お子さまの切り替え（いま：${cur.label}）`}><span className="av" aria-hidden="true">{cur.av}</span>{cur.label}</summary>
+      <div className="menu" role="list">
+        {family && (
+          <Link role="listitem" href={`${basePath}?kid=-1${x}`} aria-current={current === -1 ? "true" : undefined}>
+            <span className="av" aria-hidden="true">家</span><b>家族全員</b><span className="s">{kids.length}人</span>
+          </Link>
+        )}
+        {kids.map((k, i) => (
+          <Link key={i} role="listitem" href={`${basePath}?kid=${i}${x}`} aria-current={i === current ? "true" : undefined}>
+            <span className="av" aria-hidden="true">{k.name[0]}</span><span>{k.call}{k.suffix ?? ""}</span><span className="s">{k.age}</span>
+          </Link>
+        ))}
+      </div>
+    </details>
   );
 }

@@ -1,5 +1,6 @@
 import type { Child, MenuItem, ResolvedDish } from "./types";
 import type { MealId } from "./constants";
+import { foodsOnly } from "./ingredients";
 
 export const NUT_KEYS = ["en", "pr", "fat", "fib", "carb", "k", "ca", "fe", "va", "b1", "b2", "vc", "salt"] as const;
 export const NUT_LABELS: Record<(typeof NUT_KEYS)[number], { n: string; u: string; d: number }> = {
@@ -26,9 +27,10 @@ const isWeekday = (d: string) => {
 /**
  * 保存されている献立（CSV のまま）を、表示・集計用に展開する（管理画面 expandItems と同じ規則）。
  * - 乳児の昼食・おやつ：同じ日の幼児の昼食・おやつを複製し、栄養値×0.8
- * - 平日：乳児の牛乳を参照元にして「牛乳（配布）」を乳児の昼食に追加
+ * - 平日：乳児の牛乳を参照元にして「牛乳（配布）」を乳児の昼食に追加（opts.milk=true のときだけ。
+ *   管理画面の栄養の集計用。昼食に牛乳は付かないので、保護者・保育園の画面の料理には出さない）
  */
-export function expandItems(items: MenuItem[]): (MenuItem & { note?: string })[] {
+export function expandItems(items: MenuItem[], opts: { milk?: boolean } = {}): (MenuItem & { note?: string })[] {
   const out: (MenuItem & { note?: string })[] = [];
   const byDate = new Map<string, MenuItem[]>();
   for (const it of items) {
@@ -48,7 +50,7 @@ export function expandItems(items: MenuItem[]): (MenuItem & { note?: string })[]
       out.push(copy);
     }
     const hasMilk = list.some((i) => i.stage === "乳児" && (i.slot === "昼食" || i.slot === "おやつ") && i.name.includes("牛乳"));
-    if (isWeekday(date) && milkRef && youji.length && !hasMilk) {
+    if (opts.milk && isWeekday(date) && milkRef && youji.length && !hasMilk) {
       out.push({ ...milkRef, id: `${date}:milk`, served_on: date, slot: "昼食", name: "牛乳（配布）", note: "平日に配布の牛乳", sort: 999 });
     }
   }
@@ -61,14 +63,15 @@ export function dishesFor(child: Pick<Child, "type" | "stage" | "allergies">, it
   const slot = SLOT_OF[meal];
   const expanded = items.some((i) => i.id.endsWith(":nyuji")) ? items : expandItems(items);
   return expanded
-    .filter((i) => i.stage === stage && i.slot === slot)
+    // 昼食に牛乳は付かない（献立Laboの栄養計算用の行）。保護者・保育園の画面の料理には出さない
+    .filter((i) => i.stage === stage && i.slot === slot && !(meal === "lunch" && /^牛乳/.test(i.name)))
     .sort((a, b) => a.sort - b.sort)
     .map((d) => {
       const al = child.allergies.find((a) => d.substitutes && d.substitutes[a]);
       return {
         key: d.name,
         name: d.name,
-        ing: d.ingredients ?? [],
+        ing: foodsOnly(d.ingredients ?? []),
         first: !!d.is_first,
         main: !!d.is_main,
         sub: al ? { al, to: d.substitutes[al] } : null,

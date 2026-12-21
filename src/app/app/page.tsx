@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import Loading from "@/components/parent/home/Loading";
 import { IconGear } from "@/components/icons";
-import { KidSwitcher, TabBar, BrandHeader } from "@/components/parent/Shell";
+import { KidMenu, TabBar, BrandHeader } from "@/components/parent/Shell";
 import { dishesFor } from "@/lib/domain/menu";
 import { recordable } from "@/lib/parent/labels";
 import {
@@ -39,10 +39,8 @@ async function Home({ searchParams }: { searchParams: SP }) {
   const style = ctx.prefs.homeStyle === "d" ? "ab" : String(ctx.prefs.homeStyle);
   const kids = ctx.children;
   const ids = { familyId: ctx.family.id, facilityId: ctx.family.facility_id };
-  const header = (
-    <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`}
-      right={<Link className="iconbtn" aria-label="設定" href={`/app/settings${dateQ ? "?" + dateQ : ""}`}><IconGear /></Link>} />
-  );
+  const gear = <Link className="iconbtn" aria-label="設定" href={`/app/settings${dateQ ? "?" + dateQ : ""}`}><IconGear /></Link>;
+  const header = <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`} right={gear} />;
   if (!kids.length) {
     return (
       <>
@@ -128,8 +126,8 @@ async function Home({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      {header}
-      <KidSwitcher kids={kidTabs(kids, true)} current={ki} basePath="/app" extra={dateQ} />
+      <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`}
+        right={<div className="hdr-right"><KidMenu kids={kidTabs(kids, true)} current={ki} basePath="/app" extra={dateQ} />{gear}</div>} />
       <MenuTape names={lunch.map((x) => x.name)} />
       <main className="content bands">{body}</main>
       <TabBar active="home" kid={ki} extra={dateQ} />

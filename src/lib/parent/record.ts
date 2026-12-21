@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, timeOf } from "@/lib/dates";
 import { dishesFor, expandItems } from "@/lib/domain/menu";
+import { foodsOnly } from "@/lib/domain/ingredients";
 import { LEVEL, type MealId } from "@/lib/domain/constants";
 import type { Child, MenuItem, MilkEntry, Publication, ResolvedDish } from "@/lib/domain/types";
 
@@ -41,6 +42,8 @@ export interface ParentRecord {
   /** 残しがなく、全部の行の量のレベルが3以上 */
   allEaten: boolean;
 }
+
+const MILK_DIST = "牛乳（配布）";
 
 export const level = (a: string | null | undefined) => (a ? LEVEL[a] ?? 0 : 0);
 
@@ -86,10 +89,11 @@ export function toParentRecord(child: Pick<Child, "id" | "type" | "stage" | "all
   for (const meal of ["lunch", "snack"] as MealId[]) {
     const snap = p.meals?.[meal] ?? {};
     const ds = dishesFor(child, dayItems, meal);
-    const out: ParentDish[] = ds.map((d) => ({ ...d, a: snap[d.key]?.a ?? null, left: snap[d.key]?.left ?? [], reason: snap[d.key]?.reason ?? "" }));
-    // 献立が差し替わって、配信内容にしかない料理も落とさない
+    const out: ParentDish[] = ds.map((d) => ({ ...d, a: snap[d.key]?.a ?? null, left: foodsOnly(snap[d.key]?.left ?? []), reason: snap[d.key]?.reason ?? "" }));
+    // 献立が差し替わって、配信内容にしかない料理も落とさない（以前に自動で足していた「牛乳（配布）」は出さない）
     for (const [key, v] of Object.entries(snap)) {
-      if (!ds.some((d) => d.key === key) && v?.a) out.push({ key, name: key, ing: [], first: false, main: false, sub: null, a: v.a, left: v.left ?? [], reason: v.reason ?? "" });
+      if (meal === "lunch" && (key === MILK_DIST || key.startsWith("牛乳"))) continue;
+      if (!ds.some((d) => d.key === key) && v?.a) out.push({ key, name: key, ing: [], first: false, main: false, sub: null, a: v.a, left: foodsOnly(v.left ?? []), reason: v.reason ?? "" });
     }
     meals[meal] = out;
   }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { IconChev } from "@/components/icons";
-import { KidSwitcher, TabBar, BrandHeader } from "@/components/parent/Shell";
+import { KidMenu, TabBar, BrandHeader } from "@/components/parent/Shell";
 import { MenuOnlyCard, Meter, NotSent, PlanBanner, RecBadge, TonightBig } from "@/components/parent/home/cards";
 import { callOf, kidTabs, planDesc, protoDayFor, qs, talkFor, tonightInfo } from "@/components/parent/home/helpers";
 import { kidIndex, leftByKid, loadDay, tonightFor, type SP } from "@/components/parent/home/load";
@@ -34,21 +34,21 @@ async function Today({ searchParams }: { searchParams: SP }) {
   const ki = kidIndex(sp, kids, true);
   const dq = dateQ ? date : undefined;
   const href = (path: string, kid: number, extra: Record<string, string | undefined> = {}) => path + qs({ kid: kid > 0 ? kid : undefined, ...extra, date: dq });
-  const header = <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`} />;
+  const header = <BrandHeader sub={ctx.facility.name} title={`${ctx.family.last_name}さんちのおうちごはん`}
+    right={<KidMenu kids={kidTabs(kids)} current={ki} basePath="/app/today" family extra={dateQ} />} />;
   if (!kids.length) return <>{header}<main className="content"><p className="p">お子さまの情報がまだ届いていません。</p></main><TabBar active="home" extra={dateQ} /></>;
 
   const t = await tonightFor(ctx, date, tonightInfo(kids, leftByKid(records), day?.protein));
   const tonightHref = href("/app/tonight", Math.max(ki, 0));
   const tonight = <TonightBig t={t} href={tonightHref} />;
   const plan = <PlanBanner title={`${ctx.family.last_name}さんちの週末作り置きプラン`} desc={planDesc(kids)} href={href("/app/plan", Math.max(ki, 0))} />;
-  const switcher = <KidSwitcher kids={kidTabs(kids)} current={ki} basePath="/app/today" family extra={dateQ} />;
 
   // ---- 家族全員 ----
   if (ki === -1) {
     const shown = kids.filter((c) => records[c.id]).map((c) => c.id);
     return (
       <>
-        {header}{switcher}
+        {header}
         <main className="content">
           <h2 style={{ margin: "0 4px", fontSize: 16 }}>今日の園ごはん（{md(date)}）</h2>
           {kids.map((c, i) => {
@@ -90,7 +90,7 @@ async function Today({ searchParams }: { searchParams: SP }) {
   if (!recordable(k)) {
     return (
       <>
-        {header}{switcher}
+        {header}
         <main className="content">
           <MenuOnlyCard k={k} lunch={lunch} snack={snack} href={href("/app/from", ki, { tab: "daily" })} />
           {tonight}{plan}<Oyatsu />
@@ -122,7 +122,7 @@ async function Today({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      {header}{switcher}
+      {header}
       <main className="content">
         <section className="card" aria-label="今日の園ごはん" style={{ padding: 0, overflow: "hidden", gap: 0 }}>
           {rec?.photoUrl

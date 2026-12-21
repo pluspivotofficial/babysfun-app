@@ -25,7 +25,7 @@ export function MenuConsole({ facilities, fac, months, ym, items, imported, kids
   items: MenuItem[]; imported: { at: string; file: string } | null; kids: { name: string; allergies: string[] }[];
 }) {
   const router = useRouter();
-  const all = useMemo(() => expandItems(items) as Item[], [items]);
+  const all = useMemo(() => expandItems(items, { milk: true }) as Item[], [items]);
   const stages = MENU_STAGES.filter((s) => all.some((i) => i.stage === s));
   const [stage, setStage] = useState<string>(stages.includes("幼児") ? "幼児" : stages[0] ?? "幼児");
   const [day, setDay] = useState<string | null>(null);

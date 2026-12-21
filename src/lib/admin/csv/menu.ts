@@ -91,7 +91,7 @@ export function analyzeMenu(headers: string[], rows: string[][], facilities: { i
   const counts: MenuResult["counts"] = {};
   for (const it of items) { counts[it.slot] ??= {}; counts[it.slot][it.stage] = (counts[it.slot][it.stage] ?? 0) + 1; }
   // 区分ごとの1日あたり平均（乳児0.8倍・平日牛乳を反映）
-  const expanded = facs.flatMap((f) => expandItems(toMenuItems(items.filter((it) => it.laboFac === f.laboId), f.laboId)));
+  const expanded = facs.flatMap((f) => expandItems(toMenuItems(items.filter((it) => it.laboFac === f.laboId), f.laboId), { milk: true }));
   const averages = STAGE_OK.filter((s) => expanded.some((e) => e.stage === s)).map((s) => {
     const list = expanded.filter((e) => e.stage === s);
     const dayKeys = new Set(list.map((e) => `${e.facility_id}|${e.served_on}`));

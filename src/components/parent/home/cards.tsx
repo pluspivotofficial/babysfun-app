@@ -61,51 +61,46 @@ export function MenuTape({ names }: { names: string[] }) {
 
 const DOW = ["日", "月", "火", "水", "木", "金", "土"];
 const dateTag = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return `${m}月${dd}日（${DOW[new Date(y, m - 1, dd).getDay()]}）`; };
-/** 1食ぶんのまとめ（全部が完食・おかわり→完食、全部が3以上→ほぼ完食、それ以外はいちばん少ない量） */
-function mealWord(ds: { a: string | null }[]) {
-  const as = ds.map((d) => d.a).filter((x): x is string => !!x);
-  if (!as.length) return "—";
-  if (as.every((a) => a === "完食" || a === "おかわり" || a === "完飲")) return "完食";
-  if (as.every((a) => lv(a) >= 3)) return "ほぼ完食";
-  return as.reduce((m, a) => (lv(a) < lv(m) ? a : m), as[0]);
-}
-
-/** お茶碗のキャラクター（飾り） */
-function Bowl() {
-  return (
-    <svg width="112" height="94" viewBox="0 0 128 106" aria-hidden="true" style={{ position: "absolute", right: 18, top: 150 }}>
-      <ellipse cx="64" cy="48" rx="46" ry="28" fill="#fff" stroke="#222" strokeWidth="2.5" />
-      <path d="M10 48h108c0 30-24 50-54 50S10 78 10 48z" fill="#FFD239" stroke="#222" strokeWidth="2.5" strokeLinejoin="round" />
-      <circle cx="48" cy="68" r="5" fill="#222" /><circle cx="80" cy="68" r="5" fill="#222" />
-      <ellipse cx="36" cy="80" rx="6" ry="3.5" fill="#FFB4A8" /><ellipse cx="92" cy="80" rx="6" ry="3.5" fill="#FFB4A8" />
-      <path d="M57 80q7 7 14 0" fill="none" stroke="#222" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-  );
+/**
+ * 1食ぶんのまとめ。料理ごとの量を割合にしてならした「全体でどのくらい食べたか」で決める
+ * （完食・おかわり 100％／ほぼ完食 80％／半分 50％／少し 20％／食べず 0％）。
+ * 100％→完食、80％以上→ほぼ完食、50％以上→半分以上、それより少ない→少し。全部「食べず」のときだけ「食べなかった」。
+ */
+export const PCT: Record<string, number> = { おかわり: 100, 完食: 100, "完食（おかわり）": 100, 完飲: 100, ほぼ完食: 80, 半分: 50, 少し: 20, 食べず: 0 };
+export const MEAL_RULE = "昼食・おやつは、料理ごとの量をならした目安です（完食100％・ほぼ完食80％・半分50％・少し20％）。80％以上で「ほぼ完食」。";
+export function mealSummary(ds: { a: string | null }[]): { word: string; pct: number | null } {
+  const as = ds.map((d) => d.a).filter((x): x is string => !!x && x in PCT);
+  if (!as.length) return { word: "—", pct: null };
+  const pct = Math.round(as.reduce((s, a) => s + PCT[a], 0) / as.length);
+  const word = pct >= 100 ? "完食" : pct >= 80 ? "ほぼ完食" : pct >= 50 ? "半分以上" : pct > 0 ? "少し" : "食べなかった";
+  return { word, pct };
 }
 
 /** 今日の様子（todaySimple）。案Gの「きょうは、ぜんぶ食べたよ。」の帯。中身（量・残した食材・写真）は前と同じ */
 export function TodaySimple({ k, rec, compact, href }: { k: Kid; rec: ParentRecord | null; compact?: boolean; href: string }) {
   const call = callOf(k);
-  const allHigh = !!rec && rec.rows.length > 0 && rec.rows.every((r) => lv(r.amount) >= 3);
-  const [head, stamp] = !rec ? [null, null] : rec.allEaten ? [["きょうは、", "ぜんぶ", "食べたよ。"], "完食"] : allHigh ? [["きょうは、", "ほとんど", "食べたよ。"], "ほぼ完食"] : [["きょうの", "給食の", "きろく。"], null];
-  const big = !compact && !!head;
+  const lunchS = rec ? mealSummary(rec.meals.lunch) : null, snackS = rec ? mealSummary(rec.meals.snack) : null;
+  const allS = rec ? mealSummary([...rec.meals.lunch, ...rec.meals.snack]) : null;
+  const [head, stamp] = !rec ? [null, null] : rec.allEaten ? ["きょうは、ぜんぶ食べたよ。", "完食"] : (allS?.pct ?? 0) >= 80 ? ["きょうは、よく食べたよ。", "ほぼ完食"] : ["きょうの給食のきろく。", null];
+  const pctOf = (s: { pct: number | null } | null) => (s?.pct != null && s.pct < 100 ? <small className="pct">約{s.pct}％</small> : null);
   return (
-    <section className="sec cream" aria-label={`${call}の今日の食べた量と残した食材`} style={big ? { minHeight: 300 } : undefined}>
-      <span className="gtag">{rec ? `${dateTag(rec.date)}${call}の給食` : `${call}の今日`}</span>
-      <span style={{ alignSelf: "flex-start" }}><RecBadge rec={rec} /></span>
-      {head && <h2 style={{ margin: "4px 0 0", fontWeight: 700, fontSize: big ? 32 : 24, lineHeight: 1.45, letterSpacing: ".06em" }}>{head[0]}{big ? <br /> : null}{head[1]}{big ? <br /> : null}{head[2]}</h2>}
+    <section className="sec cream" aria-label={`${call}の今日の食べた量と残した食材`}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", paddingRight: stamp ? 70 : 0 }}>
+        <span className="gtag">{rec ? `${dateTag(rec.date)}${call}の給食` : `${call}の今日`}</span>
+        <RecBadge rec={rec} />
+      </div>
+      {head && <h2 style={{ margin: 0, fontWeight: 700, fontSize: compact ? 18 : 21, lineHeight: 1.4, letterSpacing: ".04em", paddingRight: stamp ? 70 : 0 }}>{head}</h2>}
       {stamp && (
-        <div className="gstamp" aria-hidden="true" style={{ position: "absolute", right: 20, top: 54, width: 84, height: 84, borderRadius: "50%", border: "3px solid var(--orange)", background: "#fff", color: "var(--orange)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", transform: "rotate(12deg)" }}>
-          <b style={{ fontWeight: 900, fontSize: stamp === "完食" ? 22 : 17, lineHeight: 1.1, textAlign: "center" }}>{stamp === "完食" ? "完食" : <>ほぼ<br />完食</>}</b>
-          <span style={{ fontSize: 11, fontWeight: 700 }}>{rec!.date.slice(5).replace("-", "/")}</span>
+        <div className="gstamp" aria-hidden="true" style={{ position: "absolute", right: 16, top: 14, width: 64, height: 64, borderRadius: "50%", border: "3px solid var(--orange)", background: "#fff", color: "var(--orange)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", transform: "rotate(12deg)" }}>
+          <b style={{ fontWeight: 900, fontSize: stamp === "完食" ? 17 : 13, lineHeight: 1.1, textAlign: "center" }}>{stamp === "完食" ? "完食" : <>ほぼ<br />完食</>}</b>
+          <span style={{ fontSize: 10, fontWeight: 700 }}>{rec!.date.slice(5).replace("-", "/")}</span>
         </div>
       )}
-      {big && <Bowl />}
       {!rec ? <NotSent compact={compact} /> : (
         <>
-          <div className="trio" style={{ marginTop: big ? 40 : 4 }}>
-            <div><span>昼食</span><b>{mealWord(rec.meals.lunch)}</b></div>
-            <div><span>おやつ</span><b>{mealWord(rec.meals.snack)}</b></div>
+          <div className="trio">
+            <div><span>昼食</span><b>{lunchS!.word}{pctOf(lunchS)}</b></div>
+            <div><span>おやつ</span><b>{snackS!.word}{pctOf(snackS)}</b></div>
             <div><span>ミルク</span><b>{rec.milkTotal ? <>{rec.milkTotal}<small style={{ fontSize: 12 }}>ml</small></> : "—"}</b></div>
           </div>
           <div className="card" style={{ gap: 10 }}>
@@ -128,8 +123,9 @@ export function TodaySimple({ k, rec, compact, href }: { k: Kid; rec: ParentReco
               ))}
             </div>
             {rec.comment && <p className="p" style={{ fontSize: 13, color: "var(--sub2)", borderTop: "1px solid var(--gray)", paddingTop: 10 }}>先生から：{rec.comment}</p>}
+            <p style={{ margin: 0, fontSize: 11, color: "var(--sub)", lineHeight: 1.6 }}>{MEAL_RULE}</p>
           </div>
-          {rec.photoUrl && <PhotoBox url={rec.photoUrl} alt={`${call}の今日の給食（食べ終わったあと）`} label={k.type === "baby" ? "離乳食の写真（園から配信）" : "給食の写真（園から配信）"} height={compact ? 140 : 180} />}
+          {rec.photoUrl && <PhotoBox url={rec.photoUrl} alt={`${call}の今日の給食（食べ終わったあと）`} label={k.type === "baby" ? "離乳食の写真（園から配信）" : "給食の写真（園から配信）"} height={compact ? 120 : 150} />}
         </>
       )}
       <Link className="btn block" href={href} style={{ marginTop: 4 }}>くわしく見る <span aria-hidden="true">→</span></Link>
