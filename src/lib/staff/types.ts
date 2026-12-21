@@ -30,8 +30,9 @@ export interface PhotoRow {
   url: string | null;
 }
 
-export interface AiDish { key: string; name: string; amount: string | null; left: string[]; /** 保育士が直す前のAIの推定 */ aiAmount?: string | null }
-export interface AiResult { dishes: AiDish[]; comment: string }
+export interface AiDish { key: string; name: string; amount: string | null; left: string[]; /** AIが写真で見えたもの */ seen?: string; /** 保育士が直す前のAIの推定 */ aiAmount?: string | null }
+/** photo_path：解析に使った食後写真（撮り直したかの判定に使う） */
+export interface AiResult { dishes: AiDish[]; comment: string; photo_path?: string }
 export interface AnalysisRow { child_id: string; meal: MealId; created_at: string; model: string; result: AiResult }
 
 export interface StaffMessage {

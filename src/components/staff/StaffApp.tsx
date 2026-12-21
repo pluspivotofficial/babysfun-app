@@ -21,6 +21,14 @@ import { Welcome, Tour } from "./Tour";
 import s from "./staff.module.css";
 
 export type Tab = MealId | "milk" | "comment";
+/** 写真の種類：食後／クラス共通の配膳見本／この子だけの配膳見本（除去食など） */
+export type PhotoKind = "after" | "sample" | "kidSample";
+/** 写真まわりの進行状況（シートを閉じても続く） */
+export type PhotoJob = { uploading: PhotoKind | null; analyzing: boolean; error: { code: string; status?: number } | null };
+const NO_JOB: PhotoJob = { uploading: null, analyzing: false, error: null };
+/** その解析が、いまの食後写真のものか（撮り直す前の結果は使わない） */
+export const analysisFits = (a: AnalysisRow, after: PhotoRow | null) =>
+  !after ? true : a.result.photo_path ? a.result.photo_path === after.storage_path : a.created_at >= after.created_at;
 type View = "input" | "msgs" | "staff";
 export type Ev = (type: string, params?: Record<string, unknown>) => void;
 
@@ -40,6 +48,20 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
   const recsRef = useRef(recs);
   const [photos, setPhotos] = useState<PhotoRow[]>(ctx.photos);
   const [analyses, setAnalyses] = useState<AnalysisRow[]>(ctx.analyses);
+  const [jobs, setJobs] = useState<Record<string, PhotoJob>>({});
+  const jobKey = (cid: string, meal: MealId) => `${cid}|${meal}`;
+  const setJob = useCallback((cid: string, meal: MealId, patch: Partial<PhotoJob>) => {
+    setJobs((j) => ({ ...j, [`${cid}|${meal}`]: { ...(j[`${cid}|${meal}`] ?? NO_JOB), ...patch } }));
+  }, []);
+  const jobOf = (cid: string, meal: MealId): PhotoJob => jobs[jobKey(cid, meal)] ?? NO_JOB;
+  // 写真の保存・解析の途中でページを離れようとしたら確認する（シートを閉じるのは大丈夫）
+  const busy = Object.values(jobs).some((j) => j.uploading || j.analyzing);
+  useEffect(() => {
+    if (!busy) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [busy]);
   const [messages, setMessages] = useState<StaffMessage[]>(ctx.messages);
   const [sheet, setSheet] = useState<null | { kind: "send" } | { kind: "photo"; childId: string; meal: MealId }>(null);
   const [welcome, setWelcome] = useState(!me.tutorial_done);
@@ -200,12 +222,14 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
   // ---- 写真 ----
   const photoFor = (c: Child, meal: MealId) => ({
     after: photos.find((p) => p.kind === "after" && p.child_id === c.id && p.meal === meal) ?? null,
-    sample: photos.find((p) => p.kind === "sample" && p.class_id === c.class_id && p.child_type === c.type && p.meal === meal) ?? null,
+    sample: photos.find((p) => p.kind === "sample" && !p.child_id && p.class_id === c.class_id && p.child_type === c.type && p.meal === meal) ?? null,
+    kidSample: photos.find((p) => p.kind === "sample" && p.child_id === c.id && p.meal === meal) ?? null,
   });
-  const uploadPhoto = async (c: Child, meal: MealId, kind: "after" | "sample", file: File): Promise<boolean> => {
+  const uploadPhoto = async (c: Child, meal: MealId, kind: PhotoKind, file: File): Promise<boolean> => {
     let img: { blob: Blob; dataUrl: string };
     try { img = await resizeToJpeg(file); } catch { toast("画像を読み込めませんでした"); return false; }
-    const path = photoPath({ facilityId: facility.id, date, kind, meal, childId: c.id, classId: c.class_id ?? "", childType: c.type });
+    const dbKind = kind === "after" ? "after" : "sample";
+    const path = photoPath({ facilityId: facility.id, date, kind: dbKind, meal, childId: c.id, classId: c.class_id ?? "", childType: c.type, forKid: kind === "kidSample" });
     const up = await supa.storage.from("meal-photos").upload(path, img.blob, { contentType: "image/jpeg", upsert: true });
     if (up.error) { toast("写真を保存できませんでした。通信を確かめてください"); return false; }
     const old = photoFor(c, meal)[kind];
@@ -216,8 +240,10 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
       if (!error && data) { row = { ...(data as PhotoRow), url: img.dataUrl }; void supa.storage.from("meal-photos").remove([old.storage_path]); }
     } else {
       const ins: Record<string, unknown> = kind === "after"
-        ? { facility_id: facility.id, date, meal, kind, child_id: c.id, storage_path: path, created_by: me.id }
-        : { facility_id: facility.id, date, meal, kind, class_id: c.class_id, child_type: c.type, storage_path: path, created_by: me.id };
+        ? { facility_id: facility.id, date, meal, kind: "after", child_id: c.id, storage_path: path, created_by: me.id }
+        : kind === "kidSample"
+          ? { facility_id: facility.id, date, meal, kind: "sample", child_id: c.id, storage_path: path, created_by: me.id }
+          : { facility_id: facility.id, date, meal, kind: "sample", class_id: c.class_id, child_type: c.type, storage_path: path, created_by: me.id };
       const { data, error } = await supa.from("meal_photos").insert(ins).select("id,kind,meal,child_id,class_id,child_type,storage_path,created_at").single();
       if (!error && data) row = { ...(data as PhotoRow), url: img.dataUrl };
     }
@@ -232,7 +258,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     ev("photo_upload", { child: c.id, meal, kind });
     return true;
   };
-  const deletePhoto = async (c: Child, meal: MealId, kind: "after" | "sample"): Promise<boolean> => {
+  const deletePhoto = async (c: Child, meal: MealId, kind: PhotoKind): Promise<boolean> => {
     const old = photoFor(c, meal)[kind];
     if (!old) return true;
     const { error } = await supa.from("meal_photos").delete().eq("id", old.id);
@@ -258,6 +284,38 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
     } catch {
       return { ok: false, error: "failed" };
     }
+  };
+  /** 解析をはじめる。シートを閉じても、次の子へ進んでも、ここで最後まで動く */
+  const startAnalyze = async (c: Child, meal: MealId) => {
+    setJob(c.id, meal, { analyzing: true, error: null });
+    const r = await analyze(c, meal);
+    setJob(c.id, meal, { analyzing: false, error: r.ok ? null : { code: r.error, status: r.status } });
+    if (!r.ok) toast(`${c.name}さんの写真を解析できませんでした`);
+  };
+  /** 写真を保存する。食後の写真なら、そのまま解析まで進める */
+  const pickPhoto = async (c: Child, meal: MealId, kind: PhotoKind, file: File) => {
+    setJob(c.id, meal, { uploading: kind, ...(kind === "after" ? { error: null } : {}) });
+    const ok = await uploadPhoto(c, meal, kind, file);
+    setJob(c.id, meal, { uploading: null });
+    if (ok && kind === "after" && ctx.ai.connected) await startAnalyze(c, meal);
+  };
+  const removePhoto = async (c: Child, meal: MealId, kind: PhotoKind) => {
+    setJob(c.id, meal, { uploading: kind });
+    const ok = await deletePhoto(c, meal, kind);
+    setJob(c.id, meal, { uploading: null, ...(ok && kind === "after" ? { error: null } : {}) });
+  };
+  /** 園児カードに出す写真・AIの状態 */
+  const aiStatus = (c: Child, meal: MealId): "uploading" | "analyzing" | "error" | "result" | "applied" | null => {
+    const j = jobOf(c.id, meal);
+    if (j.uploading === "after") return "uploading";
+    if (j.analyzing) return "analyzing";
+    if (j.error) return "error";
+    const after = photoFor(c, meal).after;
+    const a = analyses.find((x) => x.child_id === c.id && x.meal === meal && analysisFits(x, after));
+    if (!a) return null;
+    const m = recs[c.id]?.meals?.[meal];
+    const applied = a.result.dishes.some((d) => d.amount) && a.result.dishes.every((d) => !d.amount || m?.[d.key]?.ai);
+    return applied ? "applied" : "result";
   };
   const applyAmt = (c: Child, meal: MealId, res: AiResult) => {
     const ds = res.dishes.filter((d) => d.amount);
@@ -391,7 +449,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
   const phNext = phIdx >= 0 ? phOrder[phIdx + 1] : undefined;
   const phFor = photoSheet && sheet?.kind === "photo" ? photoFor(photoSheet, sheet.meal) : null;
   const phAn = photoSheet && sheet?.kind === "photo"
-    ? analyses.find((a) => a.child_id === photoSheet.id && a.meal === sheet.meal && (!phFor?.after || a.created_at >= phFor.after.created_at)) ?? null
+    ? analyses.find((a) => a.child_id === photoSheet.id && a.meal === sheet.meal && analysisFits(a, phFor?.after ?? null)) ?? null
     : null;
 
   return (
@@ -468,6 +526,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
                 <KidCard
                   child={c} rec={recs[c.id] ?? null} state={stateOf(c)} tab={tab} date={date}
                   dishes={isMeal ? dishes(c, tab) : []} photo={isMeal ? photoFor(c, tab).after : null}
+                  ai={isMeal ? aiStatus(c, tab) : null}
                   onAmt={(meal, key, a) => setAmt(c, meal, key, a)} onLeft={(meal, key, ing) => toggleLeft(c, meal, key, ing)}
                   onReason={(meal, key, r) => toggleReason(c, meal, key, r)} onAbsent={() => toggleAbsent(c)}
                   onMilk={(slot, ml) => addMilk(c, slot, ml)} onDelMilk={(i2) => delMilk(c, i2)}
@@ -508,13 +567,16 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
       )}
       {calOpen && <DateCalendar date={date} range={ctx.dateRange} onPick={(d) => void pickDate(d)} onClose={closeCal} />}
       {sheet?.kind === "photo" && photoSheet && (
-        <PhotoSheet key={`${photoSheet.id}|${sheet.meal}`}
+        <PhotoSheet key={`${photoSheet.id}|${sheet.meal}|${phAn?.created_at ?? ""}`}
           child={photoSheet} meal={sheet.meal} date={date} index={phIdx + 1} total={phOrder.length} nextKid={phNext}
           rec={recs[photoSheet.id] ?? null} dishes={dishes(photoSheet, sheet.meal)} after={phFor?.after ?? null} sample={phFor?.sample ?? null}
-          analysis={phAn?.result ?? null} ai={ctx.ai}
-          onUpload={(kind, f) => uploadPhoto(photoSheet, sheet.meal, kind, f)}
-          onDelete={(kind) => deletePhoto(photoSheet, sheet.meal, kind)}
-          onAnalyze={() => analyze(photoSheet, sheet.meal)}
+          kidSample={phFor?.kidSample ?? null}
+          analysis={phAn?.result ?? null} analysisAt={phAn?.created_at ?? null} ai={ctx.ai} job={jobOf(photoSheet.id, sheet.meal)}
+          kids={phOrder.map((x) => ({ id: x.id, name: x.name, status: aiStatus(x, sheet.meal) }))}
+          onPick={(id) => setSheet({ kind: "photo", childId: id, meal: sheet.meal })}
+          onUpload={(kind, f) => void pickPhoto(photoSheet, sheet.meal, kind, f)}
+          onDelete={(kind) => void removePhoto(photoSheet, sheet.meal, kind)}
+          onAnalyze={() => void startAnalyze(photoSheet, sheet.meal)}
           onApplyAmt={(r) => applyAmt(photoSheet, sheet.meal, r)}
           onApplyCmt={(t) => { applyCmt(photoSheet, sheet.meal, t); toast("ひとことに反映しました"); }}
           onApplyBoth={(r, t) => { if (r) applyAmt(photoSheet, sheet.meal, r); if (t !== null) applyCmt(photoSheet, sheet.meal, t); toast("まとめて反映しました"); }}

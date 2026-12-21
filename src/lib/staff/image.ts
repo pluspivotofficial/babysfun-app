@@ -1,5 +1,5 @@
-// ブラウザで写真を長辺720pxの JPEG（品質0.7）に縮小する
-export async function resizeToJpeg(file: Blob, maxSide = 720, quality = 0.7): Promise<{ blob: Blob; dataUrl: string }> {
+// ブラウザで写真を長辺1280pxの JPEG（品質0.82）に縮小する。AIが器の中の細かい残りを見分けられる大きさ
+export async function resizeToJpeg(file: Blob, maxSide = 1280, quality = 0.82): Promise<{ blob: Blob; dataUrl: string }> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -28,8 +28,8 @@ export async function resizeToJpeg(file: Blob, maxSide = 720, quality = 0.7): Pr
 }
 
 /** Storage のパス。先頭は facility_id（RLS がこれで判定する） */
-export function photoPath(p: { facilityId: string; date: string; kind: "after" | "sample"; meal: string; childId?: string; classId?: string; childType?: string }) {
+export function photoPath(p: { facilityId: string; date: string; kind: "after" | "sample"; meal: string; childId?: string; classId?: string; childType?: string; forKid?: boolean }) {
   const stamp = Date.now().toString(36);
-  const who = p.kind === "after" ? p.childId : `sample-${p.classId}-${p.childType}`;
+  const who = p.kind === "after" ? p.childId : p.forKid ? `sample-kid-${p.childId}` : `sample-${p.classId}-${p.childType}`;
   return `${p.facilityId}/${p.date}/${who}-${p.meal}-${p.kind}-${stamp}.jpg`;
 }

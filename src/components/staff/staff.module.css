@@ -257,3 +257,29 @@
 .staffBtn{background:var(--cream)}
 .staffBtn[aria-pressed=true]{background:var(--ink)}
 .sendBtn:disabled{background:#4A4A4A;color:#AAA;opacity:1}
+
+/* 写真で入力：結果を最初の画面で見られるように詰める */
+.phHead{display:flex;align-items:center;gap:8px}
+.phHead .h2{flex:1;min-width:0;font-size:15px;white-space:nowrap}
+.phCount{display:block;font-size:11px;font-weight:500;color:var(--sub);letter-spacing:.04em}
+.kidSelect select{height:42px;max-width:56vw;border:2px solid var(--ink);border-radius:999px;padding:0 28px 0 12px;font-size:14px;font-weight:700;background:#fff;font-family:inherit;color:var(--ink)}
+.thumbRow{display:flex;gap:8px;align-items:flex-end}
+.thumbFig{margin:0;display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.thumbFig img,.thumbFig > span{width:100%;height:76px;object-fit:cover;border-radius:12px;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--sub)}
+.thumbFig figcaption{font-size:10px;color:var(--sub);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumbRow > button{flex-shrink:0;min-height:40px}
+.aiBox{padding:10px 12px;gap:6px;border-radius:16px}
+.aiTop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.aiTop span{font-size:11px;color:var(--orange-ink);font-weight:700}
+.aiEdit{gap:4px;padding-bottom:6px}
+.aiSeen{font-size:11px;color:var(--sub);line-height:1.5}
+.amtsTight .amt{height:38px;font-size:12px}
+.cmtRow{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub2)}
+.cmtRow > span{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.phActions{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:stretch}
+.phActions .primary{min-height:50px}
+.aiPill{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.ai_uploading,.ai_analyzing{background:#E3F7FE;color:#1F5A70}
+.ai_error{background:var(--orange-bg);color:var(--orange-ink)}
+.ai_result{background:var(--yellow);color:var(--ink)}
+.ai_applied{background:var(--green-bg);color:var(--green-ink)}

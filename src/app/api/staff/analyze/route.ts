@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { dishesFor } from "@/lib/domain/menu";
 import { ageLabel } from "@/lib/domain/age";
 import type { Child, MenuItem } from "@/lib/domain/types";
-import { buildPrompt, normalizeAi, OUTPUT_SCHEMA, pickModel } from "@/lib/staff/ai";
+import { AFTER_LABEL, buildPrompt, normalizeAi, OUTPUT_SCHEMA, pickModel, SAMPLE_LABEL } from "@/lib/staff/ai";
 
 export const maxDuration = 60;
 
@@ -39,7 +39,10 @@ export async function POST(req: Request) {
     db.from("settings").select("value").eq("key", "ai_model").maybeSingle(),
   ]);
   const after = (photos ?? []).find((p) => p.kind === "after" && p.child_id === child.id);
-  const sample = (photos ?? []).find((p) => p.kind === "sample" && p.class_id === child.class_id && p.child_type === child.type);
+  // 配膳見本：この子用（除去食など）があればそれを、なければクラス共通のものを使う
+  const kidSample = (photos ?? []).find((p) => p.kind === "sample" && p.child_id === child.id);
+  const classSample = (photos ?? []).find((p) => p.kind === "sample" && !p.child_id && p.class_id === child.class_id && p.child_type === child.type);
+  const sample = kidSample ?? classSample;
   if (!after) return fail("no_photo", 400, 400);
 
   const load = async (path: string) => {
@@ -51,12 +54,16 @@ export async function POST(req: Request) {
 
   const dishes = dishesFor(child, (items ?? []) as MenuItem[], meal);
   const prompt = buildPrompt({
-    hasSample: !!sampleB64, ageLabel: ageLabel(child, new Date(date + "T12:00:00")), type: child.type, stage: child.stage,
+    sample: sampleB64 ? (kidSample ? "kid" : "class") : null, ageLabel: ageLabel(child, new Date(date + "T12:00:00")), type: child.type, stage: child.stage,
     allergies: child.allergies, mealName: meal === "lunch" ? "昼食" : "おやつ", dishes,
   });
   const model = pickModel(setting?.value);
   const img = (data: string): Anthropic.ImageBlockParam => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
-  const content: Anthropic.ContentBlockParam[] = [...(sampleB64 ? [img(sampleB64)] : []), img(afterB64), { type: "text", text: prompt }];
+  const label = (text: string): Anthropic.TextBlockParam => ({ type: "text", text });
+  const content: Anthropic.ContentBlockParam[] = [
+    ...(sampleB64 ? [label(kidSample ? SAMPLE_LABEL.kid : SAMPLE_LABEL.class), img(sampleB64)] : []),
+    label(AFTER_LABEL), img(afterB64), { type: "text", text: prompt },
+  ];
 
   const t0 = Date.now();
   const record = async (ok: boolean, result: unknown, sec: number | null) => {
@@ -86,7 +93,7 @@ export async function POST(req: Request) {
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const raw = parseJson(text);
     if (!raw) { await record(false, null, null); return fail("failed"); }
-    const result = normalizeAi(raw, dishes);
+    const result = { ...normalizeAi(raw, dishes), photo_path: after.storage_path };
     const sec = Math.round((Date.now() - t0) / 100) / 10;
     await record(true, result, sec);
     return NextResponse.json({ ok: true, model, sec, result, created_at: new Date().toISOString() });

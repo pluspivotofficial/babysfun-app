@@ -8,6 +8,8 @@ import type { PhotoRow, Rec } from "@/lib/staff/types";
 import type { Tab } from "./StaffApp";
 import s from "./staff.module.css";
 
+const AI_TEXT = { uploading: "写真を保存中…", analyzing: "AIが解析中…", error: "AI解析できず・もう一度", result: "AIの結果あり・未反映", applied: "AIの結果を反映済み" } as const;
+
 export const STATE_TEXT: Record<ChildState, string> = {
   absent: "欠席", sent: "配信済み", edited: "修正あり・再配信待ち", ready: "入力済み・未配信", todo: "未入力",
 };
@@ -26,6 +28,8 @@ export function KidChips({ child, date }: { child: Child; date: string }) {
 
 interface Props {
   child: Child; rec: Rec | null; state: ChildState; tab: Tab; date: string; dishes: ResolvedDish[]; photo: PhotoRow | null;
+  /** 写真・AIの状態（シートを閉じても続く処理の様子） */
+  ai?: "uploading" | "analyzing" | "error" | "result" | "applied" | null;
   onAmt: (meal: MealId, key: string, a: Amount) => void;
   onLeft: (meal: MealId, key: string, ing: string) => void;
   onReason: (meal: MealId, key: string, r: string) => void;
@@ -62,9 +66,10 @@ export default function KidCard(p: Props) {
         <div className={s.photoRow}>
           {p.photo?.url && <img className={s.thumb} src={p.photo.url} alt="食べ終わったあとの写真" />}
           <div className={s.photoInfo}>
+            {p.ai && <span className={`${s.aiPill} ${s["ai_" + p.ai]}`} role="status">{AI_TEXT[p.ai]}</span>}
             {p.photo && <span>{rec?.photo_show ? "保護者に表示する" : "保護者には非表示"}</span>}
             {rec?.comment && <span>ひとこと：{rec.comment.length > 24 ? rec.comment.slice(0, 24) + "…" : rec.comment}</span>}
-            {!p.photo && !rec?.comment && <span>写真はまだありません</span>}
+            {!p.photo && !rec?.comment && !p.ai && <span>写真はまだありません</span>}
           </div>
           <button className={s.camBtn} onClick={p.onPhoto}>{p.photo ? "📷 写真・AIの結果を見る" : "📷 写真で入力"}</button>
           {(state === "ready" || state === "edited") && <button className={s.oneBtn} onClick={p.onSendOne}>この子だけ配信</button>}
