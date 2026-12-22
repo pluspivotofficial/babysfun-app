@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MealId } from "@/lib/domain/constants";
 import type { Child, ResolvedDish } from "@/lib/domain/types";
 import { aiErrorText, PHOTO_AMOUNTS } from "@/lib/staff/ai";
+import { commentFor } from "@/lib/staff/comment";
 import { isFull } from "@/lib/domain/constants";
 import type { AiResult, PhotoRow, Rec } from "@/lib/staff/types";
 import type { PhotoJob, PhotoKind } from "./StaffApp";
@@ -72,8 +73,11 @@ export default function PhotoSheet(p: Props) {
   const dropLeft = (key: string, cur: string[], ing: string) => setFix((x) => ({ ...x, [key]: { ...x[key], left: cur.filter((v) => v !== ing) } }));
 
   const mealName = meal === "lunch" ? "昼食" : "おやつ";
-  const draftVal = draft ?? analysis?.comment ?? "";
-  const hasCmt = !!analysis?.comment;
+  // 保育士が量や残した食材を直したら、ひとことも直した内容に合わせて作り直す（自分で書き換えたあとは触らない）
+  const fixed = !!edited && edited.dishes.some((d) => d.amount !== d.aiAmount || (fix[d.key]?.left !== undefined));
+  const autoCmt = fixed && edited ? commentFor(mealName, edited.dishes) : "";
+  const draftVal = draft ?? (autoCmt || analysis?.comment || "");
+  const hasCmt = !!(analysis?.comment || autoCmt);
   const m = rec?.meals?.[meal];
   // 反映済みかどうかは、入力欄の中身から決める（閉じて開き直しても分かるように）
   const doneAmt = !!edited && edited.dishes.some((d) => d.amount) && edited.dishes.every((d) => !d.amount || (m?.[d.key]?.ai && m[d.key].a === d.amount));
@@ -213,7 +217,7 @@ export default function PhotoSheet(p: Props) {
             ))}
             {hasCmt && (
               <label className={s.cmtRow}>
-                <span>ひとこと（AIの下書き・直せます）{doneCmt && <b className={s.donePill}>反映済み</b>}</span>
+                <span>{draft == null && autoCmt ? "ひとこと（直した内容に合わせて書き換えました・直せます）" : "ひとこと（AIの下書き・直せます）"}{doneCmt && <b className={s.donePill}>反映済み</b>}</span>
                 <textarea className={s.ta} rows={2} value={draftVal} onChange={(e) => setDraft(e.target.value)} />
               </label>
             )}

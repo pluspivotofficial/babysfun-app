@@ -45,24 +45,45 @@ export function buildPrompt(p: PromptInput): string {
     dishLines,
     "",
     "手順：",
-    "1. 写真Bの器を1つずつ見て、献立のどの料理か（番号）を決める。ごはん・おかゆは茶碗、汁物は汁椀、おかずは皿や小鉢に入っていることが多い。",
-    "2. その器の中に何がどれだけ残っているかを、seen に短く書く（例：「茶碗は空。米粒が数粒」「皿に人参が3切れ」）。",
-    `3. seen をもとに、amount を「${PHOTO_AMOUNTS.join("／")}」から1つ選ぶ。`,
+    "1. 写真Bの器を1つずつ見て、献立のどの料理か（番号）を決める。ごはん・おかゆは茶碗、汁物は汁椀、おかずは皿や小鉢、飲み物はコップ。",
+    "   写真Aと写真Bで器の柄や置き場所が違っても、同じ料理を入れた器として対応づける。",
+    "2. その器の中に何がどれだけ残っているかを、seen に短く書く（例：「茶碗は空。米粒が数粒」「皿にケーキが半分ほど」「コップに牛乳が底から1cm」）。",
+    "3. seen をもとに、remain に「器に残っている量」を、写真Aで出した量を100としたパーセント（0〜100の整数）で書く。",
+    "   食べた量ではなく、残っている量です。半分残っていれば 50、ほとんど残っていなければ 5 以下。",
     "",
     "判断の基準：",
-    "- 器が空、汁や汚れ・米粒が数粒だけ残っている → 「完食」。食べ残しとは数えない。",
-    "- トレーや器の外にこぼれたもの、スプーン・エプロン・コップは、残しに数えない。",
-    "- 8割以上食べた → 「ほぼ完食」、半分くらい → 「半分」、少し口をつけた → 「少し」、ほとんど手つかず → 「食べず」。",
-    "- 迷ったときは、器の中に見えている量だけで決める。見えていないものを残しと推測しない。",
-    "- 写真Bにその料理の器が見当たらない・判断できないときは、amount を空文字にする。",
-    "- left には、残っていると見分けられた食材だけを、その料理の食材の候補名から入れる。見分けられなければ空にする。",
+    "- 器が空で、食べかす・粒・汁の跡・汚れだけ → remain は 0。食べ残しとは数えない。",
+    "- 料理が写真Bに見当たらず、その料理の器が空（食べかすだけ）なら、食べ終えたとみなして remain は 0。",
+    "- 器ごと写っていない・ぼやけて中が見えないなど、本当に判断できないときだけ remain を -1 にする。",
+    "- トレーや器の外にこぼれたもの、スプーン・エプロンは、残しに数えない。",
+    "- ケーキ・パン・おにぎりのように数切れに分かれた料理は、写真Aの切れ数・大きさと比べて残りの割合を見積もる。",
+    "- 飲み物（牛乳・お茶・ミルク）はコップの内側を特に注意して見る：",
+    "  ・コップの底や地の色・模様が見えて、白い跡や薄い膜・数滴だけ → remain は 0〜5。",
+    "  ・白い液体の面がある（縁より下に水平な境目・影・光の反射がある、または底が白一色で見えない）→ 牛乳が残っている。その高さから割合を見積もる。",
+    "  ・白いコップでは牛乳と見分けにくいので、液面の境目・影・反射を探す。底の模様が見えないのに「空」と決めつけない。",
+    "- left には、残っていると見分けられた食材だけを、その料理の食材の候補名から入れる。",
+    "  ケーキ・パン・ハンバーグ・混ぜごはんのように食材が混ざって見分けられない料理、調味料・油・粉は left に入れない（空にする）。",
     "",
     "no には献立の番号、name には献立の料理名をそのまま書いてください。献立の料理はすべて1回ずつ出力してください。",
     "comment：保護者に向けたひとことを1〜2文、です・ます調で書いてください。子どもや保護者を責めない書き方にし、推測を断定しないでください。",
   ].join("\n");
 }
 
-/** 構造化出力のスキーマ。seen（見えたもの）を先に書かせてから量を決めさせる */
+/**
+ * 残っている割合（%）→ 食べた量。AI には区分ではなく「残り」を数字で答えさせ、区分はここで決める
+ * （「少し」が「少し残した」と取り違えられるのを防ぐ）。
+ * 残り5%以下→完食／25%以下→ほぼ完食／65%以下→半分／92%以下→少し／それより多い→食べず
+ */
+export function amountFromRemain(remain: number): (typeof PHOTO_AMOUNTS)[number] | null {
+  if (!Number.isFinite(remain) || remain < 0) return null;
+  if (remain <= 5) return "完食";
+  if (remain <= 25) return "ほぼ完食";
+  if (remain <= 65) return "半分";
+  if (remain <= 92) return "少し";
+  return "食べず";
+}
+
+/** 構造化出力のスキーマ。seen（見えたもの）を先に書かせてから、残りの割合を答えさせる */
 export const OUTPUT_SCHEMA = {
   type: "object",
   properties: {
@@ -74,10 +95,10 @@ export const OUTPUT_SCHEMA = {
           no: { type: "integer" },
           name: { type: "string" },
           seen: { type: "string" },
-          amount: { type: "string" },
+          remain: { type: "integer" },
           left: { type: "array", items: { type: "string" } },
         },
-        required: ["no", "name", "seen", "amount", "left"],
+        required: ["no", "name", "seen", "remain", "left"],
         additionalProperties: false,
       },
     },
@@ -99,7 +120,10 @@ export function normalizeAi(raw: unknown, dishes: ResolvedDish[]): AiResult {
     if (!hit) hit = list.find((x) => !used.has(x) && typeof x?.name === "string" && (x.name.trim() === d.name || x.name.trim() === d.key));
     if (!hit) hit = list.find((x) => !used.has(x) && typeof x?.name === "string" && x.name.trim().length >= 2 && (d.name.includes(x.name.trim()) || x.name.trim().includes(d.name)));
     if (hit) used.add(hit);
-    const amount = hit && typeof hit.amount === "string" && (AMOUNTS as readonly string[]).includes(hit.amount) ? hit.amount : null;
+    const amount = !hit ? null
+      : typeof hit.remain === "number" ? amountFromRemain(hit.remain)
+        // 以前の形式（amount を直接返す）にも対応
+        : typeof hit.amount === "string" && (AMOUNTS as readonly string[]).includes(hit.amount) ? hit.amount : null;
     const left = hit && amount !== "完食" && d.ing.length >= 2 && Array.isArray(hit.left)
       ? (hit.left as unknown[]).filter((x): x is string => typeof x === "string" && d.ing.includes(x))
       : [];
