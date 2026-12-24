@@ -83,12 +83,14 @@ export async function GET(req: Request) {
     });
   }
 
-  await db.from("events").insert({ type: "labo_api", surface: "admin", facility_id: fac.id, params: { api: "food-checks", facility: fac.code, since, count: records.length, skipped } });
-
-  return NextResponse.json({
+  const body = JSON.stringify({
     facility: { labo_id: fac.labo_id, code: fac.code, food_master: fac.food_master },
     since, next_since: nextSince, generated_at: started.toISOString(),
     count: records.length, skipped_without_child_id: skipped,
     records,
-  }, { headers: { "Cache-Control": "no-store" } });
+  });
+  const bytes = Buffer.byteLength(body);
+  await db.from("events").insert({ type: "labo_api", surface: "admin", facility_id: fac.id, params: { api: "food-checks", facility: fac.code, since, count: records.length, skipped, bytes } });
+
+  return new NextResponse(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }

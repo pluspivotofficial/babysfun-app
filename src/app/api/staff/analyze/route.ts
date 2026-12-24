@@ -66,9 +66,10 @@ export async function POST(req: Request) {
   ];
 
   const t0 = Date.now();
-  const record = async (ok: boolean, result: unknown, sec: number | null) => {
+  // usage：API が返したトークン数（料金の目安。失敗で返らなかったときは null）
+  const record = async (ok: boolean, result: unknown, sec: number | null, usage?: { input_tokens: number; output_tokens: number }) => {
     await Promise.all([
-      db.from("ai_analyses").insert({ facility_id: me.facility_id, child_id: child.id, date, meal, model, seconds: sec, ok, result, created_by: me.id }),
+      db.from("ai_analyses").insert({ facility_id: me.facility_id, child_id: child.id, date, meal, model, seconds: sec, ok, result, created_by: me.id, input_tokens: usage?.input_tokens ?? null, output_tokens: usage?.output_tokens ?? null }),
       db.from("events").insert({
         type: "ai_analyze", surface: "staff", user_id: role.userId, facility_id: me.facility_id, staff_id: me.id,
         params: ok ? { child: child.id, meal, model, sec, ok: true } : { child: child.id, meal, ok: false },
@@ -89,13 +90,13 @@ export async function POST(req: Request) {
       output_config: { effort: "low", format: { type: "json_schema", schema: OUTPUT_SCHEMA as unknown as Record<string, unknown> } },
       messages: [{ role: "user", content }],
     });
-    if (res.stop_reason === "refusal") { await record(false, null, null); return fail("failed"); }
+    if (res.stop_reason === "refusal") { await record(false, null, null, res.usage); return fail("failed"); }
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const raw = parseJson(text);
-    if (!raw) { await record(false, null, null); return fail("failed"); }
+    if (!raw) { await record(false, null, null, res.usage); return fail("failed"); }
     const result = { ...normalizeAi(raw, dishes), photo_path: after.storage_path };
     const sec = Math.round((Date.now() - t0) / 100) / 10;
-    await record(true, result, sec);
+    await record(true, result, sec, res.usage);
     return NextResponse.json({ ok: true, model, sec, result, created_at: new Date().toISOString() });
   } catch (e) {
     // 原因を追えるように、API が返した理由を Vercel のログと解析の記録に残す（写真や鍵は含まれない）

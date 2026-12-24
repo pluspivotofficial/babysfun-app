@@ -665,3 +665,10 @@ msgs（保護者→園の連絡）、staff.tutorial、home（家庭の食事ロ�
 - KPI値は30px太字・tabular-nums。表は12–13px、ヘッダーsticky、選択行 `#FFF5D4`、ホバー `#FFFBEA`。テーブル領域は最大高560pxでスクロール。
 - レスポンシブ：≤1100px で KPI 2列・2カラムを1列に、≤760px でサイドバーを上部横並び（フッター非表示）。
 - アクセシビリティ：グラフに role=img/aria-label、トーストは role=status、各入力に aria-label。
+
+## 計測：使用量
+- 「計測」の最初に、月ごと（今月・先月・その前の月）の使用量。DB関数 `admin_usage(from, to)`（管理者だけ。日本時間）。
+- AI解析：回数・成功率・平均秒・入力／出力トークン（`ai_analyses.input_tokens / output_tokens`。Claude API が返した数）・料金の目安（`AI_PRICE`・`USD_JPY`。トークン数のない古い回は1回の目安）。日ごとの棒、施設ごと。
+- 献立Labo API：施設ごとの呼ばれた回数・返した記録・データ量（`events` の `labo_api`、params.count / bytes）・最後に呼ばれた時刻。日ごとの棒。
+- Supabase の容量（いま）：データベースの大きさ、ストレージのバケットごとのファイル数・容量。
+- 請求額と Vercel のサーバー使用量は各サービスの Usage で見る（リンクを置く）。

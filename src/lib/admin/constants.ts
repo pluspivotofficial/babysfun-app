@@ -99,3 +99,18 @@ export function fmtDateTime(iso: string | null | undefined): string {
     .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${p.year}/${p.month}/${p.day} ${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
 }
+
+/**
+ * AI解析の料金の目安（1M トークンあたり米ドル・入力／出力）。Claude API の公表価格（Haiku 5.5 は 100K トークン以下の入力の価格）。
+ * 円は USD_JPY で換算した目安。実際の請求は Claude Console の Usage で確かめる。
+ */
+export const AI_PRICE: Record<string, { input: number; output: number; perCallYen: number }> = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, perCallYen: 0.05 },
+  "claude-sonnet-5-5": { input: 2, output: 10, perCallYen: 1 },
+};
+export const USD_JPY = 155;
+/** トークン数から円の目安（トークン数が記録されていない回は1回あたりの目安で数える） */
+export function aiYen(model: string, input: number, output: number, noTokens = 0): number {
+  const p = AI_PRICE[model] ?? AI_PRICE["claude-sonnet-5-5"];
+  return ((input * p.input + output * p.output) / 1e6) * USD_JPY + noTokens * p.perCallYen;
+}
