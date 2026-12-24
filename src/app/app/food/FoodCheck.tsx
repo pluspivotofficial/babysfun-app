@@ -26,13 +26,13 @@ export default function FoodCheck({ childId, call, foods, initial, allergies, nu
   const cur = sums.find((s) => s.stage === stage) ?? sums[0];
   const total = sums.reduce((a, s) => a + s.total, 0), eaten = sums.reduce((a, s) => a + s.eaten, 0);
   const byId = new Map(foods.map((f) => [f.id, f]));
-  const recent = checks.filter((c) => c.eaten && c.date).sort((a, b) => (a.date! < b.date! ? 1 : a.date! > b.date! ? -1 : 0)).slice(0, 5);
+  const recent = checks.filter((c) => c.eaten && c.date).sort((a, b) => `${b.date}|${b.at ?? ""}`.localeCompare(`${a.date}|${a.at ?? ""}`)).slice(0, 5);
 
   const toggle = (id: string, on: boolean) => {
     const prev = checks;
     const old = checks.find((c) => c.id === id);
     setChecks(on
-      ? [...checks.filter((c) => c.id !== id), { id, eaten: true, date: today(), reaction: "問題なし", memo: old?.memo ?? "" }]
+      ? [...checks.filter((c) => c.id !== id), { id, eaten: true, date: today(), reaction: "問題なし", memo: old?.memo ?? "", at: new Date().toISOString() }]
       : checks.map((c) => (c.id === id ? { ...c, eaten: false } : c)));
     start(async () => {
       const r = await setEaten(childId, id, on);
@@ -104,7 +104,7 @@ export default function FoodCheck({ childId, call, foods, initial, allergies, nu
           if (!items.length) return null;
           return (
             <div key={g.group} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <h3 style={{ margin: 0, fontSize: 13, color: "var(--sub2)" }}>{g.label}<span style={{ fontWeight: 400 }}>（{g.items.filter((i) => i.eaten && !i.blocked).length}/{g.items.filter((i) => !i.blocked).length}）</span></h3>
+              <h3 style={{ margin: 0, fontSize: 13, color: "var(--sub2)" }}>{g.label}<span style={{ fontWeight: 400 }}>{g.items.every((i) => i.blocked) ? "（除去中）" : `（${g.items.filter((i) => i.eaten && !i.blocked).length}/${g.items.filter((i) => !i.blocked).length}）`}</span></h3>
               <div className="fgrid">
                 {items.map((it) => (
                   <button key={it.id} className="food" aria-pressed={it.eaten && !it.blocked} disabled={!!it.blocked} onClick={() => toggle(it.id, !it.eaten)}

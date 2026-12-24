@@ -33,7 +33,7 @@ export default function Welcome({ school, last, calls, babies, big: big0 }: { sc
         <small className="muted">{school}</small>
         <h1 style={{ margin: 0, fontSize: 22 }}>{last}さんち、ようこそ</h1>
         <p className="p" style={{ fontSize: 14, color: "var(--sub2)" }}>{calls.join("・")}の園での情報が届いています。<br />どんなふうに使いたいですか？</p>
-        {babies.length > 0 && <span className="chip c" style={{ fontSize: 12 }}>{babies.join("・")}の離乳食の「食材チェック」は、どのホームでも表示されます</span>}
+        {babies.length > 0 && <span className="chip c" style={{ fontSize: 12 }}>{babies.join("・")}の「食材チェック」（0歳クラス）は、どのホームでも表示されます</span>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }} role="radiogroup" aria-label="ホームの使い方">
         {opts.map((o) => {

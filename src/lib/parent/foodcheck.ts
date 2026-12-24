@@ -22,9 +22,9 @@ export async function loadChecks(db: DB, master: string, childIds: string[]): Pr
   const m = new Map<string, FcCheck[]>(childIds.map((id) => [id, []]));
   if (!childIds.length) return m;
   for (let a = 0; ; a += 1000) {
-    const { data } = await db.from("food_checks").select("child_id,food_key,picked,tried_on,reaction,memo").in("child_id", childIds).eq("labo_facility_id", master)
+    const { data } = await db.from("food_checks").select("child_id,food_key,picked,tried_on,reaction,memo,updated_at").in("child_id", childIds).eq("labo_facility_id", master)
       .order("child_id").order("food_key").range(a, a + 999);
-    for (const r of data ?? []) m.get(r.child_id)?.push({ id: r.food_key, eaten: !!r.picked, date: r.tried_on, reaction: r.reaction, memo: r.memo ?? "" });
+    for (const r of data ?? []) m.get(r.child_id)?.push({ id: r.food_key, eaten: !!r.picked, date: r.tried_on, reaction: r.reaction, memo: r.memo ?? "", at: r.updated_at });
     if (!data || data.length < 1000) break;
   }
   return m;
@@ -36,7 +36,7 @@ export async function childFoodCheck(k: Pick<Child, "id" | "allergies" | "stage"
   const [foods, checks] = await Promise.all([loadMaster(db, master), loadChecks(db, master, [k.id])]);
   const list = checks.get(k.id) ?? [];
   const sums = summarize(foods, list, k.allergies ?? []);
-  const last = list.filter((c) => c.eaten && c.date).sort((a, b) => (b.date! < a.date! ? -1 : b.date! > a.date! ? 1 : 0))[0];
+  const last = list.filter((c) => c.eaten && c.date).sort((a, b) => `${b.date}|${b.at ?? ""}`.localeCompare(`${a.date}|${a.at ?? ""}`))[0];
   const lastFood = last ? foods.find((f) => f.id === last.id) : undefined;
   return {
     sums, checks: list, focus: focusStage(sums, k.stage), ...totals(sums),

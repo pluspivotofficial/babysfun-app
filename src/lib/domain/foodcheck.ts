@@ -79,7 +79,7 @@ export function blockedBy(name: string, allergies: string[]): string | null {
 }
 
 export interface FcFood { id: string; name: string; stage: FcStage; group: string; sort: number }
-export interface FcCheck { id: string; eaten: boolean; date: string | null; reaction: string | null; memo: string }
+export interface FcCheck { id: string; eaten: boolean; date: string | null; reaction: string | null; memo: string; /** 最後に変えた時刻（同じ日の並び順に使う） */ at?: string }
 export interface FcItem extends FcFood { eaten: boolean; date: string | null; reaction: string | null; blocked: string | null }
 export interface FcStageSum { stage: FcStage; total: number; eaten: number; blocked: number; groups: { group: string; label: string; items: FcItem[] }[] }
 
