@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     fetchAll<{ id: string; facility_id: string; class_id: string | null; labo_child_id: string | null; name: string; sort: number; allergies: string[] | null }>((a, b) =>
       db.from("children").select("id,facility_id,class_id,labo_child_id,name,sort,allergies").in("facility_id", ids).eq("active", true).order("sort").order("id").range(a, b)),
     fetchAll<{ labo_facility_id: string; labo_facility_name: string; labo_food_id: string; name: string; stage: string; food_group: string; sort: number }>((a, b) =>
-      db.from("food_check_foods").select("labo_facility_id,labo_facility_name,labo_food_id,name,stage,food_group,sort").in("labo_facility_id", masters).order("labo_facility_id").order("sort").order("labo_food_id").range(a, b)),
+      db.from("food_check_foods").select("labo_facility_id,labo_facility_name,labo_food_id,name,stage,food_group,sort").in("labo_facility_id", masters).eq("enabled", true).order("labo_facility_id").order("sort").order("labo_food_id").range(a, b)),
   ]) : [[], [], []];
   const zero = new Map(classes.filter((c) => isZeroClass(c.age_label)).map((c) => [c.id, c.name]));
   const targets = kids.filter((k) => k.class_id && zero.has(k.class_id));

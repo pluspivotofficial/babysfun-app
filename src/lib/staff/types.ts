@@ -45,7 +45,14 @@ export interface StaffCtx {
   me: StaffMe;
   facility: { id: string; code: string; name: string };
   /** 0歳クラスの食材チェック（園に食材マスタがないとき・0歳クラスの子がいないときは null） */
-  food: { foods: FcFood[]; checks: Record<string, FcCheck[]> } | null;
+  food: {
+    /** 無効にした食材も入る（enabled=false） */
+    foods: FcFood[]; checks: Record<string, FcCheck[]>;
+    /** 家族ごとの、保護者アプリにつながっている人数 */
+    accounts: Record<string, number>;
+    /** 0歳クラスを終えた子（記録あり）の id */
+    done: string[];
+  } | null;
   date: string;
   classes: { id: string; name: string; age_label: string }[];
   children: Child[];

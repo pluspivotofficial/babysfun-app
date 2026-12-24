@@ -5,13 +5,14 @@ import type { Child } from "@/lib/domain/types";
 
 type DB = Awaited<ReturnType<typeof createClient>>;
 
-/** 食材マスタ（献立Labo の施設ID）の食材をすべて読む */
-export async function loadMaster(db: DB, master: string): Promise<FcFood[]> {
+/** 食材マスタ（献立Labo の施設ID）の食材を読む。ふだんは有効なものだけ、all で無効にしたものも */
+export async function loadMaster(db: DB, master: string, opts: { all?: boolean } = {}): Promise<FcFood[]> {
   const out: FcFood[] = [];
   for (let a = 0; ; a += 1000) {
-    const { data } = await db.from("food_check_foods").select("labo_food_id,name,stage,food_group,sort").eq("labo_facility_id", master)
-      .order("sort").order("labo_food_id").range(a, a + 999);
-    for (const r of data ?? []) if (isFcStage(r.stage)) out.push({ id: r.labo_food_id, name: r.name, stage: r.stage, group: r.food_group, sort: r.sort });
+    let q = db.from("food_check_foods").select("labo_food_id,name,stage,food_group,sort,enabled,added").eq("labo_facility_id", master);
+    if (!opts.all) q = q.eq("enabled", true);
+    const { data } = await q.order("sort").order("labo_food_id").range(a, a + 999);
+    for (const r of data ?? []) if (isFcStage(r.stage)) out.push({ id: r.labo_food_id, name: r.name, stage: r.stage, group: r.food_group, sort: r.sort, enabled: r.enabled, added: r.added });
     if (!data || data.length < 1000) break;
   }
   return out;

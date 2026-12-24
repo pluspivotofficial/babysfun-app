@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/auth/roles";
 import { expandItems } from "@/lib/domain/menu";
 import type { Child, MenuItem } from "@/lib/domain/types";
@@ -52,8 +53,19 @@ export async function loadStaff(date: string): Promise<StaffCtx> {
   const zeroKids = children.filter((c) => c.class_id && zeroIds.has(c.class_id)).map((c) => c.id);
   let food: StaffCtx["food"] = null;
   if (master && zeroKids.length) {
-    const [foods, checks] = await Promise.all([loadMaster(db, master), loadChecks(db, master, zeroKids)]);
-    food = { foods, checks: Object.fromEntries(checks) };
+    // 0歳クラスを終えた子（記録が残っている子）も「完了した園児」で見られるように、園の子の記録をまとめて読む
+    const fams = [...new Set(children.filter((c) => c.class_id && zeroIds.has(c.class_id)).map((c) => c.family_id).filter((x): x is string => !!x))];
+    const [foods, checks, members] = await Promise.all([
+      loadMaster(db, master, { all: true }),
+      loadChecks(db, master, children.map((c) => c.id)),
+      // 保護者アプリにつながっている人数だけ（だれかは出さない）。保育士は家族の一覧を読めないのでサーバー側で数える
+      fams.length ? createAdminClient().from("family_members").select("family_id").in("family_id", fams) : Promise.resolve({ data: [] as { family_id: string }[] }),
+    ]);
+    const accounts: Record<string, number> = {};
+    for (const m of members.data ?? []) accounts[m.family_id] = (accounts[m.family_id] ?? 0) + 1;
+    const done = children.filter((c) => !(c.class_id && zeroIds.has(c.class_id)) && (checks.get(c.id) ?? []).some((x) => x.eaten)).map((c) => c.id);
+    for (const id of checks.keys()) if (!zeroKids.includes(id) && !done.includes(id)) checks.delete(id);
+    food = { foods, checks: Object.fromEntries(checks), accounts, done };
   }
 
   const records: Record<string, Rec> = {};

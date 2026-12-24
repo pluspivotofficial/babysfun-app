@@ -216,12 +216,20 @@ export async function commitFoodMaster(input: { text: string; fileName: string; 
       const rows = r.foods.filter((f) => f.laboFac === m.laboId).map((f) => ({
         labo_facility_id: f.laboFac, labo_facility_name: m.name, labo_food_id: f.id, name: f.name, stage: f.stage, food_group: f.group, sort: f.sort, imported_at: now,
       }));
-      const del = await db.from("food_check_foods").delete().eq("labo_facility_id", m.laboId);
-      if (del.error) throw new Error(del.error.message);
-      for (let i = 0; i < rows.length; i += 500) {
-        const ins = await db.from("food_check_foods").insert(rows.slice(i, i + 500));
+      // 園で無効にした食材・追加した食材は取り込み直しても残す。
+      // 先に上書き（upsert）してから、今回のCSVにない古い行を消す（途中で止まってもマスタが空にならない）
+      const { data: kept, error: ke } = await db.from("food_check_foods").select("stage,labo_food_id,enabled,added").eq("labo_facility_id", m.laboId).or("enabled.eq.false,added.eq.true");
+      if (ke) throw new Error(ke.message);
+      const key = (st: string, id: string) => `${st}|${id}`;
+      const off = new Set((kept ?? []).filter((k) => !k.enabled).map((k) => key(k.stage, k.labo_food_id)));
+      const added = new Set((kept ?? []).filter((k) => k.added).map((k) => key(k.stage, k.labo_food_id)));
+      const up = rows.filter((x) => !added.has(key(x.stage, x.labo_food_id))).map((x) => ({ ...x, enabled: !off.has(key(x.stage, x.labo_food_id)), added: false }));
+      for (let i = 0; i < up.length; i += 500) {
+        const ins = await db.from("food_check_foods").upsert(up.slice(i, i + 500), { onConflict: "labo_facility_id,stage,labo_food_id" });
         if (ins.error) throw new Error(ins.error.message);
       }
+      const del = await db.from("food_check_foods").delete().eq("labo_facility_id", m.laboId).eq("added", false).lt("imported_at", now);
+      if (del.error) throw new Error(del.error.message);
       const ids = (input.links[m.laboId] ?? []).filter((id) => facilities.some((f) => f.id === id));
       if (ids.length) {
         const up = await db.from("facilities").update({ food_master: m.laboId }).in("id", ids);

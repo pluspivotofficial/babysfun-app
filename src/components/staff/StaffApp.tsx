@@ -457,7 +457,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
 
   return (
     <main className={s.page}>
-      <div className={s.wrap}>
+      <div className={s.wrap} style={view === "food" ? { maxWidth: 1180 } : undefined}>
         <header className={s.hdr}>
           <div className={s.hdrTop}>
             <div style={{ minWidth: 0 }}>
@@ -546,7 +546,10 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
         )}
         {view === "msgs" && <MessagesView messages={messages} onRead={markRead} />}
         {view === "food" && ctx.food && zeroClasses.length > 0 && (
-          <FoodCheckView classes={zeroClasses} kids={children.filter((c) => zeroClasses.some((z) => z.id === c.class_id))} items={items} food={ctx.food} dateLabel={dateLabel(date)} />
+          <FoodCheckView
+            kids={children.filter((c) => zeroClasses.some((z) => z.id === c.class_id) || ctx.food!.done.includes(c.id))}
+            classNames={Object.fromEntries(classes.map((c) => [c.id, c.name]))} items={items} food={ctx.food}
+            dateLabel={dateLabel(date)} canEdit={me.role === "admin"} toast={toast} />
         )}
         {view === "staff" && me.role === "admin" && <StaffView me={me} initial={ctx.staff} toast={toast} />}
 

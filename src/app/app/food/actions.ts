@@ -32,7 +32,7 @@ const ev = (ids: Ids, food: string, reaction: string) =>
 export async function setEaten(childId: string, foodId: string, on: boolean): Promise<Res> {
   const ids = await target(childId);
   if (!ids) return { ok: false, error: "保存できませんでした" };
-  const { data: food } = await ids.supabase.from("food_check_foods").select("name").eq("labo_facility_id", ids.master).eq("labo_food_id", foodId).maybeSingle();
+  const { data: food } = await ids.supabase.from("food_check_foods").select("name").eq("labo_facility_id", ids.master).eq("labo_food_id", foodId).eq("enabled", true).limit(1).maybeSingle();
   if (!food || blockedBy(food.name, ids.allergies)) return { ok: false, error: "この食材は選べません" };
   const now = new Date().toISOString();
   if (!on) {

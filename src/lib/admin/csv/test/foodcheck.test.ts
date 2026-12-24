@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseCSV } from "../parse";
 import { analyzeFoodMaster, normStage } from "../foodcheck";
-import { blockedBy, focusStage, isZeroClass, summarize, totals, type FcFood } from "../../../domain/foodcheck";
+import { blockedBy, focusStage, isZeroClass, nextStage, stageByMonths, summarize, totals, type FcFood } from "../../../domain/foodcheck";
 
 test("normStage: 表記ゆれ", () => {
   assert.equal(normStage("初期"), "初期");
@@ -90,4 +90,16 @@ test("fiscalAge: 年度はじめ（4/1）の年齢", async () => {
   assert.equal(fiscalAge("2025-03", "2026-12-24"), 1);
   assert.equal(fiscalAge("2025-04", "2026-03-10"), 0);
   assert.equal(fiscalAge("2024-08", "2026-12-24"), 1);
+});
+
+test("stageByMonths / nextStage：月齢から段階、次の段階", () => {
+  assert.equal(stageByMonths(null), null);
+  assert.equal(stageByMonths(5), "初期");
+  assert.equal(stageByMonths(7), "中期");
+  assert.equal(stageByMonths(9), "後期");
+  assert.equal(stageByMonths(12), "完了期");
+  assert.equal(stageByMonths(18), "乳児食");
+  assert.equal(nextStage("中期"), "後期");
+  assert.equal(nextStage("乳児食"), null);
+  assert.equal(nextStage(null), null);
 });

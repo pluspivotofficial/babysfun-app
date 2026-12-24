@@ -78,7 +78,7 @@ export function blockedBy(name: string, allergies: string[]): string | null {
   return null;
 }
 
-export interface FcFood { id: string; name: string; stage: FcStage; group: string; sort: number }
+export interface FcFood { id: string; name: string; stage: FcStage; group: string; sort: number; /** 園で無効にした（保育園の食材登録だけで読む） */ enabled?: boolean; /** 園で追加した */ added?: boolean }
 export interface FcCheck { id: string; eaten: boolean; date: string | null; reaction: string | null; memo: string; /** 最後に変えた時刻（同じ日の並び順に使う） */ at?: string }
 export interface FcItem extends FcFood { eaten: boolean; date: string | null; reaction: string | null; blocked: string | null }
 export interface FcStageSum { stage: FcStage; total: number; eaten: number; blocked: number; groups: { group: string; label: string; items: FcItem[] }[] }
@@ -114,6 +114,21 @@ export function focusStage(sums: FcStageSum[], nurseryStage: string | null | und
   const at = nurseryStage && isFcStage(nurseryStage) ? FC_STAGES.indexOf(nurseryStage) : 0;
   return (sums.find((s) => FC_STAGES.indexOf(s.stage) >= at) ?? sums.at(-1)!).stage;
 }
+
+/** 月齢から、その月齢で食べる段階（5〜6か月=初期・7〜8=中期・9〜11=後期・12〜17=完了期・18〜=乳児食） */
+export function stageByMonths(m: number | null): FcStage | null {
+  if (m == null) return null;
+  if (m < 7) return "初期";
+  if (m < 9) return "中期";
+  if (m < 12) return "後期";
+  if (m < 18) return "完了期";
+  return "乳児食";
+}
+/** 次の段階（最後なら null） */
+export const nextStage = (st: string | null | undefined): FcStage | null => {
+  if (!st || !isFcStage(st)) return null;
+  return FC_STAGES[FC_STAGES.indexOf(st) + 1] ?? null;
+};
 
 /** 全体の数（除去中を除く） */
 export const totals = (sums: FcStageSum[]) => ({
