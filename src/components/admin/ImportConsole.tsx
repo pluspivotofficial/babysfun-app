@@ -8,20 +8,21 @@ import { MENU_TEMPLATE, type MenuResult } from "@/lib/admin/csv/menu";
 import { commitMenu, commitRoster, previewMenu, previewRoster } from "@/lib/admin/actions/imports";
 import { STAGE_LABEL, fmtDateTime } from "@/lib/admin/constants";
 import { useToast } from "./Toast";
+import { FoodMasterImport, type FoodMasterProps } from "./FoodMasterImport";
 
 type Fac = { id: string; code: string; name: string; status: string };
 type Hist = { id: string; imported_at: string; file_name: string; source: string; facility: string; new_count: number; update_count: number; retire_count: number; out_count: number };
 type MenuImp = { id: string; facility_id: string; facility: string; year_month: string; file_name: string; imported_at: string; items: number };
 type Loaded = { name: string; text: string; encoding: string; headers: string[]; rows: string[][] };
 
-function download(name: string, text: string) {
+export function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob(["﻿" + text + "\r\n"], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function readCsv(file: File, menu: boolean): Promise<Loaded | string> {
+export async function readCsv(file: File, menu: boolean): Promise<Loaded | string> {
   if (!/\.csv$/i.test(file.name)) return menu ? "CSVファイル（.csv）を選んでください" : "CSVファイル（.csv）を選んでください。Excelの場合は『CSV』で保存し直してください";
   const { text, encoding } = decodeBytes(new Uint8Array(await file.arrayBuffer()));
   const all = parseCSV(text);
@@ -29,7 +30,7 @@ async function readCsv(file: File, menu: boolean): Promise<Loaded | string> {
   return { name: file.name, text, encoding, headers: all[0], rows: all.slice(1) };
 }
 
-function Drop({ onFile, err }: { onFile: (f: File) => void; err: string }) {
+export function Drop({ onFile, err }: { onFile: (f: File) => void; err: string }) {
   const [on, setOn] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -47,12 +48,12 @@ function Drop({ onFile, err }: { onFile: (f: File) => void; err: string }) {
   );
 }
 
-function Steps({ labels, cur }: { labels: string[]; cur: number }) {
+export function Steps({ labels, cur }: { labels: string[]; cur: number }) {
   return <ol className="steps" aria-label="手順">{labels.map((l, i) => <li key={l} className={i < cur ? "ok" : ""} aria-current={i === cur ? "step" : undefined}>{i + 1} {l}</li>)}</ol>;
 }
 
-export function ImportConsole({ tab, facilities, history, lastCsv, activeKids, menus, nextUpdate }: {
-  tab: "roster" | "menu"; facilities: Fac[]; history: Hist[]; lastCsv: Hist | null; activeKids: number; menus: MenuImp[]; nextUpdate: string;
+export function ImportConsole({ tab, facilities, history, lastCsv, activeKids, menus, nextUpdate, food }: {
+  tab: "roster" | "menu" | "food"; facilities: Fac[]; history: Hist[]; lastCsv: Hist | null; activeKids: number; menus: MenuImp[]; nextUpdate: string; food: FoodMasterProps;
 }) {
   const [t, setT] = useState(tab);
   return (
@@ -61,8 +62,10 @@ export function ImportConsole({ tab, facilities, history, lastCsv, activeKids, m
       <div className="seg" role="tablist" aria-label="取り込むデータ">
         <button type="button" role="tab" className="btn" aria-selected={t === "roster"} onClick={() => setT("roster")}>園児情報</button>
         <button type="button" role="tab" className="btn" aria-selected={t === "menu"} onClick={() => setT("menu")}>献立</button>
+        <button type="button" role="tab" className="btn" aria-selected={t === "food"} onClick={() => setT("food")}>食材チェック</button>
       </div>
-      {t === "roster" ? <RosterImport facilities={facilities} history={history} lastCsv={lastCsv} activeKids={activeKids} nextUpdate={nextUpdate} /> : <MenuImport menus={menus} />}
+      {t === "roster" ? <RosterImport facilities={facilities} history={history} lastCsv={lastCsv} activeKids={activeKids} nextUpdate={nextUpdate} />
+        : t === "menu" ? <MenuImport menus={menus} /> : <FoodMasterImport {...food} />}
     </>
   );
 }

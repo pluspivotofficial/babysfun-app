@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { IconBack, IconChev } from "@/components/icons";
 import { TabBar, BrandHeader } from "@/components/parent/Shell";
-import { callOf, protoDayFor, qs } from "@/components/parent/home/helpers";
+import { callOf, needsFoodCheck, protoDayFor, qs } from "@/components/parent/home/helpers";
 import { kidIndex, loadDay, type SP } from "@/components/parent/home/load";
 import Loading from "@/components/parent/home/Loading";
 import Track from "@/components/parent/home/Track";
@@ -49,7 +49,7 @@ async function From({ searchParams }: { searchParams: SP }) {
   if (!k) body = <p className="p">お子さまの情報がまだ届いていません。</p>;
   else if (tab === "daily") body = await DailyTab({ ctx, kids, k, ki, base: date, sel: isDate(one(sp.d)) ? one(sp.d)! : date, dq: base.date, link });
   else if (tab === "menu") body = await MenuTab({ ctx, kids, base: date, week: Number(one(sp.week) ?? 0), ws: one(sp.ws), mP: one(sp.m), kindP: one(sp.kind), link, food: `/app/food${qs(base)}` });
-  else body = await NewsTab({ facilityId: ctx.family.facility_id, hasBaby: kids.some((c) => c.type === "baby"), link, food: `/app/food${qs(base)}` });
+  else body = await NewsTab({ facilityId: ctx.family.facility_id, hasBaby: kids.some((c) => needsFoodCheck(c, ctx.facility)), link, food: `/app/food${qs(base)}` });
 
   return (
     <>

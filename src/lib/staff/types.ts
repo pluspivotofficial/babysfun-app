@@ -1,6 +1,7 @@
 // 保育園の入力画面（園側）で使う型
 import type { Child, DishEntry, MealsData, MenuItem, MilkEntry } from "@/lib/domain/types";
 import type { MealId } from "@/lib/domain/constants";
+import type { FcCheck, FcFood } from "@/lib/domain/foodcheck";
 
 export type StaffRole = "admin" | "staff";
 export interface StaffMe { id: string; name: string; role: StaffRole; tutorial_done: boolean }
@@ -43,6 +44,8 @@ export interface StaffMessage {
 export interface StaffCtx {
   me: StaffMe;
   facility: { id: string; code: string; name: string };
+  /** 0歳クラスの食材チェック（園に食材マスタがないとき・0歳クラスの子がいないときは null） */
+  food: { foods: FcFood[]; checks: Record<string, FcCheck[]> } | null;
   date: string;
   classes: { id: string; name: string; age_label: string }[];
   children: Child[];

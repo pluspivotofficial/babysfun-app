@@ -43,16 +43,6 @@ export async function nextMenuDay(facilityId: string, days: MenuDay[], date: str
   return { date: next, items: next ? await loadMenuItems(facilityId, next) : [] };
 }
 
-/** 食材チェックの集計（ホームのカード用） */
-export async function foodCheckSummary(childId: string) {
-  const supabase = await createClient();
-  const { data } = await supabase.from("food_checks").select("food_key,label,tried_on,reaction,picked,updated_at").eq("child_id", childId)
-    .order("tried_on", { ascending: false }).order("updated_at", { ascending: false });
-  const rows = data ?? [];
-  const last = rows[0];
-  return { picked: rows.filter((r) => r.picked).length, last: last ? { label: last.label as string, date: last.tried_on as string, reaction: last.reaction as string | null } : null };
-}
-
 /**
  * おうちごはんのカード：今日の品目の記録の数（写真だけの行は数えない）・今夜の写真、
  * 直近7日でいちばん足りない栄養素（後半担当の loadHistory / weekLow を使う。記録のある日の平均で0.8未満）。

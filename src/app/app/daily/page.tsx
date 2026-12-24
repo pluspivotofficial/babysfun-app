@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SubHeader, TabBar } from "@/components/parent/Shell";
 import { Meter, NotSent } from "@/components/parent/home/cards";
-import { callOf, qs } from "@/components/parent/home/helpers";
+import { callOf, needsFoodCheck, qs } from "@/components/parent/home/helpers";
 import { kidIndex, loadDay, type SP } from "@/components/parent/home/load";
 import Loading from "@/components/parent/home/Loading";
 import Track from "@/components/parent/home/Track";
@@ -83,7 +83,7 @@ async function Daily({ searchParams }: { searchParams: SP }) {
             <span className="muted">{k.className}</span>
           </section>
         )}
-        <Link className="btn block ghost" href={"/app/food" + q}>食材チェックへ</Link>
+        {needsFoodCheck(k, ctx.facility) && <Link className="btn block ghost" href={"/app/food" + q}>食材チェックへ</Link>}
         <NoteForm key={k.id + date} childId={k.id} date={date} sentBody={note?.[0]?.body ?? null} />
       </main>
       <TabBar active="home" kid={ki} extra={dateQ} />

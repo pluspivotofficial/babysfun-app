@@ -5,6 +5,8 @@ import { expandItems } from "@/lib/domain/menu";
 import type { Child, MenuItem } from "@/lib/domain/types";
 import { addDays, todayJST } from "@/lib/dates";
 import { pickModel } from "./ai";
+import { isZeroClass } from "@/lib/domain/foodcheck";
+import { loadChecks, loadMaster } from "@/lib/parent/foodcheck";
 import type { AnalysisRow, PhotoRow, Rec, StaffCtx, StaffMember, StaffMessage } from "./types";
 
 /** 入力画面に必要なものを、ログイン中の職員の権限でまとめて読む */
@@ -26,7 +28,7 @@ export async function loadStaff(date: string): Promise<StaffCtx> {
     return [...set];
   })();
   const [fac, cls, kids, items, recs, photos, analyses, msgs, staff, setting] = await Promise.all([
-    db.from("facilities").select("id,code,name").eq("id", fid).single(),
+    db.from("facilities").select("id,code,name,food_master").eq("id", fid).single(),
     db.from("classes").select("id,name,age_label,sort").eq("facility_id", fid).order("sort"),
     db.from("children").select("*").eq("facility_id", fid).eq("active", true).neq("type", "toddler").order("sort"),
     db.from("menu_items").select("*").eq("facility_id", fid).eq("served_on", date).order("sort"),
@@ -43,6 +45,16 @@ export async function loadStaff(date: string): Promise<StaffCtx> {
   const children = (kids.data ?? []) as Child[];
   const usedClassIds = new Set(children.map((c) => c.class_id));
   const classes = (cls.data ?? []).filter((c) => usedClassIds.has(c.id)).map(({ id, name, age_label }) => ({ id, name, age_label }));
+
+  // 食材チェック（0歳クラスの子・園に献立Laboの食材マスタがあるとき）
+  const master = (fac.data?.food_master as string | null) ?? null;
+  const zeroIds = new Set(classes.filter((c) => isZeroClass(c.age_label)).map((c) => c.id));
+  const zeroKids = children.filter((c) => c.class_id && zeroIds.has(c.class_id)).map((c) => c.id);
+  let food: StaffCtx["food"] = null;
+  if (master && zeroKids.length) {
+    const [foods, checks] = await Promise.all([loadMaster(db, master), loadChecks(db, master, zeroKids)]);
+    food = { foods, checks: Object.fromEntries(checks) };
+  }
 
   const records: Record<string, Rec> = {};
   for (const r of recs.data ?? []) {
@@ -81,7 +93,8 @@ export async function loadStaff(date: string): Promise<StaffCtx> {
 
   return {
     me: { id: me.id, name: me.name, role: me.role, tutorial_done: me.tutorial_done },
-    facility: fac.data ?? { id: fid, code: "", name: "" },
+    facility: fac.data ? { id: fac.data.id, code: fac.data.code, name: fac.data.name } : { id: fid, code: "", name: "" },
+    food,
     date,
     classes,
     children,

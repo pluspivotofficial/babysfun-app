@@ -2,7 +2,7 @@
 import type { KpiId } from "./constants";
 
 export interface KFacility { id: string; status: string }
-export interface KChild { id: string; facility_id: string; family_id: string | null; type: string }
+export interface KChild { id: string; facility_id: string; family_id: string | null; type: string; /** 0歳クラスか（食材チェックの対象） */ zero?: boolean }
 export interface KRecordDay { facility_id: string; date: string; absent: number; sent: number; ontime: number; last_sent: string | null }
 export interface KViewDay { facility_id: string; date: string; sent_families: number; viewed_families: number }
 export interface KIngDay { facility_id: string; date: string; partial: number; with_left: number }
@@ -84,7 +84,7 @@ export function makeCalc(data: KpiData) {
       retElig++;
       if (acts(f).some((a) => { const x = dayNum(a.day) - dayNum(d0); return x >= 21 && x <= 27; })) retOk++;
     }
-    const babyFams = [...new Set(kids.filter((k) => k.type === "baby" && k.family_id).map((k) => k.family_id!))];
+    const babyFams = [...new Set(kids.filter((k) => k.zero && k.family_id).map((k) => k.family_id!))];
     const foodFams = babyFams.filter((f) => acts(f).some((a) => a.food) || kids.some((k) => k.family_id === f && foodKids.has(k.id))).length;
     const parts: FacMetrics["parts"] = {
       input: service ? [sent!, present!] : null,

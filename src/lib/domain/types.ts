@@ -1,6 +1,6 @@
 import type { Amount, ChildType, MealId, Stage } from "./constants";
 
-export interface Facility { id: string; code: string; name: string; area: string; status: string; labo_id: string | null }
+export interface Facility { id: string; code: string; name: string; area: string; status: string; labo_id: string | null; food_master?: string | null }
 export interface ClassRow { id: string; facility_id: string; name: string; age_label: string; sort: number }
 export interface Child {
   id: string; facility_id: string; class_id: string | null; family_id: string | null;

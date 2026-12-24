@@ -7,6 +7,7 @@ import { todayJST } from "@/lib/dates";
 import { parseCSV } from "../csv/parse";
 import { analyzeRoster, type RosterResult, type RChild, type RClass, type RFamily } from "../csv/roster";
 import { analyzeMenu, toMenuItems, type MenuResult } from "../csv/menu";
+import { analyzeFoodMaster, type MasterResult } from "../csv/foodcheck";
 import { fetchAll, loadFacilities } from "../load";
 import { createFamily, ensureFacility } from "../server";
 import type { Res } from "./facilities";
@@ -179,4 +180,65 @@ export async function commitMenu(input: { text: string; fileName: string }): Pro
     done();
     return { ok: false, error: "取り込みの途中で止まりました：" + (e as Error).message };
   }
+}
+
+// ============ 食材チェックの食材マスタ ============
+
+async function foodMasterAnalyze(text: string) {
+  const db = await createClient();
+  const facilities = await loadFacilities(db);
+  const all = parseCSV(text);
+  return { db, facilities, r: analyzeFoodMaster(all[0] ?? [], all.slice(1), facilities.map((f) => ({ id: f.id, labo_id: f.labo_id }))) };
+}
+
+export async function previewFoodMaster(text: string): Promise<MasterResult> {
+  await requireAdmin();
+  return (await foodMasterAnalyze(text)).r;
+}
+
+/**
+ * 取り込む。マスタ（献立Labo の施設ID）ごとに置き換え、links で選んだ保育園がそのマスタを使うようにする。
+ * 記録（food_checks）は食材IDで持つので、置き換えても消えない。
+ */
+export async function commitFoodMaster(input: { text: string; fileName: string; links: Record<string, string[]> }): Promise<Res<{ masters: { laboId: string; name: string; count: number; facilities: number }[] }>> {
+  const me = await requireAdmin();
+  const { db, facilities, r } = await foodMasterAnalyze(input.text);
+  if (r.missingCols.length || !r.foods.length) return { ok: false, error: "取り込める食材がありません" };
+  const out: { laboId: string; name: string; count: number; facilities: number }[] = [];
+  try {
+    const now = new Date().toISOString();
+    for (const m of r.masters) {
+      const rows = r.foods.filter((f) => f.laboFac === m.laboId).map((f) => ({
+        labo_facility_id: f.laboFac, labo_facility_name: m.name, labo_food_id: f.id, name: f.name, stage: f.stage, food_group: f.group, sort: f.sort, imported_at: now,
+      }));
+      const del = await db.from("food_check_foods").delete().eq("labo_facility_id", m.laboId);
+      if (del.error) throw new Error(del.error.message);
+      for (let i = 0; i < rows.length; i += 500) {
+        const ins = await db.from("food_check_foods").insert(rows.slice(i, i + 500));
+        if (ins.error) throw new Error(ins.error.message);
+      }
+      const ids = (input.links[m.laboId] ?? []).filter((id) => facilities.some((f) => f.id === id));
+      if (ids.length) {
+        const up = await db.from("facilities").update({ food_master: m.laboId }).in("id", ids);
+        if (up.error) throw new Error(up.error.message);
+      }
+      await db.from("food_check_imports").insert({ labo_facility_id: m.laboId, labo_facility_name: m.name, file_name: input.fileName, food_count: rows.length, imported_by: me.userId });
+      await logEvent("food_master_import", "admin", { master: m.laboId, foods: rows.length, facilities: ids.length }, {});
+      out.push({ laboId: m.laboId, name: m.name, count: rows.length, facilities: ids.length });
+    }
+    done();
+    return { ok: true, masters: out };
+  } catch (e) {
+    done();
+    return { ok: false, error: "取り込みの途中で止まりました：" + (e as Error).message };
+  }
+}
+
+/** 保育園が使う食材マスタを変える（空ならその園では食材チェックを出さない） */
+export async function setFoodMaster(facilityId: string, laboId: string | null): Promise<Res<object>> {
+  await requireAdmin();
+  const db = await createClient();
+  const { error } = await db.from("facilities").update({ food_master: laboId || null }).eq("id", facilityId);
+  done();
+  return error ? { ok: false, error: "保存できませんでした" } : { ok: true };
 }

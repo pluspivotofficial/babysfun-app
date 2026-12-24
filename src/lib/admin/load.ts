@@ -1,4 +1,5 @@
 import "server-only";
+import { isZeroClass } from "@/lib/domain/foodcheck";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { makeCalc, shiftDay, weighted, type KpiData, type FacMetrics, type Kpis } from "./kpi";
@@ -19,11 +20,11 @@ export async function fetchAll<T>(build: (from: number, to: number) => PromiseLi
   return out;
 }
 
-export interface FacilityRow { id: string; code: string; name: string; area: string; status: string; labo_id: string | null; created_at: string }
+export interface FacilityRow { id: string; code: string; name: string; area: string; status: string; labo_id: string | null; food_master: string | null; created_at: string }
 
 export async function loadFacilities(db?: SupabaseClient): Promise<FacilityRow[]> {
   const s = db ?? (await createClient());
-  const { data } = await s.from("facilities").select("id,code,name,area,status,labo_id,created_at").order("code");
+  const { data } = await s.from("facilities").select("id,code,name,area,status,labo_id,food_master,created_at").order("code");
   return (data ?? []) as FacilityRow[];
 }
 
@@ -42,16 +43,19 @@ export async function loadOverview(date: string): Promise<Overview> {
   const db = await createClient();
   const from = shiftDay(date, -(SERIES_DAYS - 1));
   const facilities = await loadFacilities(db);
-  const [children, recordDays, viewDays, ingDays, menuDays, activity, members, food] = await Promise.all([
-    fetchAll<KpiData["children"][number]>((a, b) => db.from("children").select("id,facility_id,family_id,type").eq("active", true).neq("type", "toddler").order("id").range(a, b)),
+  const [kidRows, recordDays, viewDays, ingDays, menuDays, activity, members, food, zeroCls] = await Promise.all([
+    fetchAll<KpiData["children"][number] & { class_id: string | null }>((a, b) => db.from("children").select("id,facility_id,family_id,type,class_id").eq("active", true).neq("type", "toddler").order("id").range(a, b)),
     fetchAll<KpiData["recordDays"][number]>((a, b) => db.from("admin_record_days").select("*").gte("date", from).lte("date", date).order("date").order("facility_id").range(a, b)),
     fetchAll<KpiData["viewDays"][number]>((a, b) => db.from("admin_view_days").select("*").gte("date", from).lte("date", date).order("date").order("facility_id").range(a, b)),
     fetchAll<KpiData["ingDays"][number]>((a, b) => db.from("admin_ing_days").select("*").gte("date", from).lte("date", date).order("date").order("facility_id").range(a, b)),
     fetchAll<KpiData["menuDays"][number]>((a, b) => db.from("admin_menu_days").select("facility_id,served_on").gte("served_on", from).lte("served_on", date).order("served_on").order("facility_id").range(a, b)),
     fetchAll<KpiData["activity"][number]>((a, b) => db.from("admin_family_activity").select("*").lte("day", date).order("family_id").order("day").range(a, b)),
     fetchAll<KpiData["members"][number]>((a, b) => db.from("family_members").select("family_id,created_at").order("family_id").order("user_id").range(a, b)),
-    fetchAll<{ child_id: string }>((a, b) => db.from("food_checks").select("child_id").order("child_id").order("food_key").range(a, b)),
+    fetchAll<{ child_id: string }>((a, b) => db.from("food_checks").select("child_id").eq("picked", true).not("labo_facility_id", "is", null).order("child_id").order("food_key").range(a, b)),
+    fetchAll<{ id: string; age_label: string }>((a, b) => db.from("classes").select("id,age_label").order("id").range(a, b)),
   ]);
+  const zeroIds = new Set(zeroCls.filter((c) => isZeroClass(c.age_label)).map((c) => c.id));
+  const children = kidRows.map(({ class_id, ...k }) => ({ ...k, zero: !!class_id && zeroIds.has(class_id) }));
   const calc = makeCalc({ facilities, children, recordDays, viewDays, ingDays, menuDays, activity, members, foodCheckChildIds: [...new Set(food.map((f) => f.child_id))] });
   const days = Array.from({ length: SERIES_DAYS }, (_, i) => shiftDay(from, i));
   const facs: FacSummary[] = facilities.map((fac) => ({

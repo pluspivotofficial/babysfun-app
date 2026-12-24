@@ -5,6 +5,7 @@ import Link from "next/link";
 import { loadFamily } from "@/lib/parent/load";
 import { SubHeader, TabBar } from "@/components/parent/Shell";
 import { ScreenView } from "@/components/parent/b/ScreenView";
+import { needsFoodCheck } from "@/components/parent/home/helpers";
 
 export const metadata = { title: "離乳食・幼児食の豆知識" };
 
@@ -28,7 +29,7 @@ async function Inner() {
             <span className="chip ok" style={{ alignSelf: "flex-start" }}>離乳食の豆知識</span>
             <h2>来週はじめての「しらす」は塩抜きしてから</h2>
             <p className="p" style={{ color: "#444" }}>しらすは塩分が多いので、熱湯をかけるか、さっとゆでて塩抜きしてから使います。{b.call_name}（{st}）は、{st === "中期" ? "すりつぶしておかゆに混ぜる" : st === "完了期" ? "軟飯やおやきに混ぜる" : "刻んでおかゆや野菜と混ぜる"}のがおすすめです。</p>
-            <Link className="btn sm ghost" href={`/app/food?kid=${bi}`} style={{ alignSelf: "flex-start", minHeight: 44 }}>食材チェックへ</Link>
+            {needsFoodCheck(b, ctx.facility) && <Link className="btn sm ghost" href={`/app/food?kid=${bi}`} style={{ alignSelf: "flex-start", minHeight: 44 }}>食材チェックへ</Link>}
           </section>
         ) : (
           <section className="card" style={{ gap: 8 }}>

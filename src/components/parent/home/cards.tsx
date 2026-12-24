@@ -224,19 +224,21 @@ export function MealOfDayCard({ k, label, title, date, lunch, snack }: { k: Kid;
   );
 }
 
-/** 食材チェックのカード（baby）。案Gの黒いカード（帯はホームで付ける） */
-export function FoodCheckCard({ k, picked, total, last, href }: { k: Kid; picked: number; total: number; last: { label: string; date: string; reaction: string | null } | null; href: string }) {
-  const stage = k.home_stage ?? k.stage ?? "";
+/** 食材チェックのカード（0歳クラス）。いま取り組む段階の数と、全体の数。案Gの黒いカード（帯はホームで付ける） */
+export function FoodCheckCard({ k, stage, picked, total, all, last, href }: {
+  k: Kid; stage: string; picked: number; total: number; all: [number, number]; last: { label: string; date: string; reaction: string | null } | null; href: string;
+}) {
   const pct = total ? Math.min(100, Math.round((picked / total) * 100)) : 0;
   return (
     <>
-      <div className="gdark" aria-label={`${callOf(k)}の${stage}の食材チェック：${total}こ中${picked}こ`}>
-        <span className="lab">{callOf(k)}・{stage}の食材</span>
+      <div className="gdark" aria-label={`${callOf(k)}の${stage}の食材：${total}こ中${picked}こ食べた。全体では${all[1]}こ中${all[0]}こ`}>
+        <span className="lab">{callOf(k)}・{stage ? `${stage}の食材` : "食材チェック"}</span>
         <span className="big" aria-hidden="true">{picked}<small> / {total}</small></span>
         <span className="gbar" aria-hidden="true" style={{ marginTop: 8 }}><i style={{ width: `${pct}%` }} /></span>
-        {last && <span style={{ fontSize: 12, marginTop: 6 }}>最近おうちで試した：{last.label}（{md(last.date)}{last.reaction ? `・${last.reaction}` : ""}）</span>}
+        <span style={{ fontSize: 12, marginTop: 6 }} aria-hidden="true">ぜんぶで {all[0]} / {all[1]} 食材</span>
+        {last && <span style={{ fontSize: 12, marginTop: 2 }}>最近おうちで食べた：{last.label}（{md(last.date)}{last.reaction ? `・${last.reaction}` : ""}）</span>}
       </div>
-      <Link className="btn ghost block" href={href} style={{ minHeight: 48 }}>おうちで試した食材を記録する</Link>
+      <Link className="btn ghost block" href={href} style={{ minHeight: 48 }}>おうちで食べた食材をチェックする</Link>
     </>
   );
 }

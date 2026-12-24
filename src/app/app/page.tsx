@@ -6,13 +6,14 @@ import { IconGear } from "@/components/icons";
 import { KidMenu, TabBar, BrandHeader } from "@/components/parent/Shell";
 import { dishesFor } from "@/lib/domain/menu";
 import { recordable } from "@/lib/parent/labels";
+import { childFoodCheck } from "@/lib/parent/foodcheck";
 import {
   Band, FoodCheckCard, HomeLogCard, MealOfDayCard, MenuOnlyCard, MenuTape, Noticed, PickupCard, PlanBanner, TodaySimple, TonightSmall,
 } from "@/components/parent/home/cards";
 import Oyatsu from "@/components/parent/home/Oyatsu";
 import Track from "@/components/parent/home/Track";
-import { callOf, foodTotal, kidTabs, qs, slotNow, tonightInfo, type Slot } from "@/components/parent/home/helpers";
-import { foodCheckSummary, homeLogSummary, kidIndex, leftByKid, loadDay, tonightFor, nextMenuDay, type SP } from "@/components/parent/home/load";
+import { callOf, kidTabs, needsFoodCheck, qs, slotNow, tonightInfo, type Slot } from "@/components/parent/home/helpers";
+import { homeLogSummary, kidIndex, leftByKid, loadDay, tonightFor, nextMenuDay, type SP } from "@/components/parent/home/load";
 
 export const metadata = { title: "ホーム｜おうちごはん" };
 
@@ -112,11 +113,12 @@ async function Home({ searchParams }: { searchParams: SP }) {
     body = [<TodaySimple key="s" k={k} rec={rec} compact={style === "b"} href={todayHref} />, <Noticed key="n" rec={rec} />, <div key="slot" style={{ display: "contents" }}>{await slotCard(true)}</div>];
   }
 
-  // 今日の様子（と、きょう気づいたこと）のすぐ後ろに、食材チェック（babyのときだけ）
-  if (k.type === "baby") {
-    const fc = await foodCheckSummary(k.id);
+  // 今日の様子（と、きょう気づいたこと）のすぐ後ろに、食材チェック（0歳クラスのときだけ）
+  if (needsFoodCheck(k, ctx.facility)) {
+    const fc = await childFoodCheck(k, ctx.facility.food_master!);
     const at = recordable(k) && style !== "c" ? 2 : 1;
-    body.splice(at, 0, <Band key="fc" tone="wh" ey="Food check" title="食材チェック"><FoodCheckCard k={k} picked={fc.picked} total={foodTotal(k)} last={fc.last} href={href("/app/food")} /></Band>);
+    const cur = fc.sums.find((x) => x.stage === fc.focus);
+    body.splice(at, 0, <Band key="fc" tone="wh" ey="Food check" title="食材チェック"><FoodCheckCard k={k} stage={fc.focus ?? ""} picked={cur?.eaten ?? 0} total={cur?.total ?? 0} all={[fc.eaten, fc.total]} last={fc.last} href={href("/app/food")} /></Band>);
   }
   // いちばん下に、おうちごはんのカード（recordableのときだけ）
   if (recordable(k)) {

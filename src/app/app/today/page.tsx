@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { IconChev } from "@/components/icons";
 import { KidMenu, TabBar, BrandHeader } from "@/components/parent/Shell";
 import { MenuOnlyCard, Meter, NotSent, PlanBanner, RecBadge, TonightBig } from "@/components/parent/home/cards";
-import { callOf, kidTabs, planDesc, protoDayFor, qs, talkFor, tonightInfo } from "@/components/parent/home/helpers";
+import { callOf, kidTabs, needsFoodCheck, planDesc, protoDayFor, qs, talkFor, tonightInfo } from "@/components/parent/home/helpers";
 import { kidIndex, leftByKid, loadDay, tonightFor, type SP } from "@/components/parent/home/load";
 import Loading from "@/components/parent/home/Loading";
 import Oyatsu from "@/components/parent/home/Oyatsu";
@@ -148,9 +148,9 @@ async function Today({ searchParams }: { searchParams: SP }) {
               </div>
             )}
             {baby && (
-              <div className="grid2" style={{ gap: 8 }}>
+              <div className={needsFoodCheck(k, ctx.facility) ? "grid2" : undefined} style={{ gap: 8, display: "grid" }}>
                 <Link className="btn sm" href={href("/app/daily", ki)}>今日の食事の詳細</Link>
-                <Link className="btn sm ghost" href={href("/app/food", ki)}>食材チェック</Link>
+                {needsFoodCheck(k, ctx.facility) && <Link className="btn sm ghost" href={href("/app/food", ki)}>食材チェック</Link>}
               </div>
             )}
           </div>

@@ -1,10 +1,11 @@
 // 保護者アプリ（前半）の画面で共通に使う小さな処理。サーバー・クライアントどちらからも使える。
 import CONTENT from "@/lib/content";
 import { ageLabel } from "@/lib/domain/age";
+import { isZeroClass } from "@/lib/domain/foodcheck";
 import type { Child } from "@/lib/domain/types";
 import { recordable } from "@/lib/parent/labels";
 
-export type Kid = Child & { className: string };
+export type Kid = Child & { className: string; classAge?: string };
 
 /** 子どもの呼び名（call_name がなければ名前） */
 export const callOf = (k: Pick<Child, "call_name" | "name">) => k.call_name || k.name.split(/\s+/).slice(-1)[0];
@@ -22,16 +23,11 @@ export const kidTabs = (kids: Kid[], menuOnly = false) =>
 /** おうちの離乳食の段階（なければ園の段階） */
 export const homeStage = (k: Pick<Child, "home_stage" | "stage">) => k.home_stage ?? k.stage ?? "後期";
 
-/** 食材チェックの一覧（アレルギーで除去中のものは na） */
-export function foodGroups(k: Pick<Child, "allergies">) {
-  const egg = k.allergies.includes("卵"), milk = k.allergies.includes("乳");
-  const groups = CONTENT.FOOD_CHECK_GROUPS_noAllergy as { t: string; items: [string, string, string?][] }[];
-  return groups.map((g) => ({
-    t: g.t,
-    items: g.items.map(([id, label]) => ({ id, label, na: (egg && (id === "e1" || id === "e2")) || (milk && (id === "e3" || id === "e4")) })),
-  }));
-}
-export const foodTotal = (k: Pick<Child, "allergies">) => foodGroups(k).flatMap((g) => g.items).filter((x) => !x.na).length;
+/**
+ * 食材チェックを出す子か：0歳クラスの子で、保育園に献立Laboの食材マスタがつながっているとき。
+ * （1歳クラスの離乳食の子は対象外。食材チェックは0歳クラスだけ）
+ */
+export const needsFoodCheck = (k: Pick<Kid, "classAge">, facility: { food_master?: string | null }) => isZeroClass(k.classAge) && !!facility.food_master;
 
 /** 時間帯（JST）：金曜12時以降→friday、10時前→morning、19時前→pickup、それ以外→night */
 export type Slot = "morning" | "pickup" | "night" | "friday";

@@ -8,7 +8,7 @@ export interface FamilyCtx {
   userId: string;
   family: { id: string; last_name: string; adults: number; facility_id: string; invite_code: string };
   facility: Facility;
-  children: (Child & { className: string })[];
+  children: (Child & { className: string; classAge: string })[];
   prefs: { homeStyle?: string; big?: boolean; [k: string]: unknown };
   consent: boolean;
 }
@@ -28,9 +28,12 @@ export const loadFamily = cache(async (): Promise<FamilyCtx> => {
     supabase.from("facilities").select("*").eq("id", family.facility_id).single(),
     supabase.from("classes").select("*").eq("facility_id", family.facility_id),
   ]);
-  const cmap = new Map((classes as ClassRow[] | null ?? []).map((c) => [c.id, c.name]));
+  const cmap = new Map((classes as ClassRow[] | null ?? []).map((c) => [c.id, c]));
   // 上の子から（生年月日が早い順）
-  const children = ((kids ?? []) as Child[]).map((k) => ({ ...k, className: (k.class_id && cmap.get(k.class_id)) || "" }));
+  const children = ((kids ?? []) as Child[]).map((k) => {
+    const c = k.class_id ? cmap.get(k.class_id) : undefined;
+    return { ...k, className: c?.name ?? "", classAge: c?.age_label ?? "" };
+  });
   return { userId: role.userId, family, facility: facility as Facility, children, prefs: (member?.prefs ?? {}) as FamilyCtx["prefs"], consent: !!member?.consent_at };
 });
 

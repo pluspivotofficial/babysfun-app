@@ -17,6 +17,8 @@ import PhotoSheet from "./PhotoSheet";
 import SendSheet from "./SendSheet";
 import MessagesView from "./MessagesView";
 import StaffView from "./StaffView";
+import FoodCheckView from "./FoodCheckView";
+import { isZeroClass } from "@/lib/domain/foodcheck";
 import { Welcome, Tour } from "./Tour";
 import s from "./staff.module.css";
 
@@ -29,7 +31,7 @@ const NO_JOB: PhotoJob = { uploading: null, analyzing: false, error: null };
 /** その解析が、いまの食後写真のものか（撮り直す前の結果は使わない） */
 export const analysisFits = (a: AnalysisRow, after: PhotoRow | null) =>
   !after ? true : a.result.photo_path ? a.result.photo_path === after.storage_path : a.created_at >= after.created_at;
-type View = "input" | "msgs" | "staff";
+type View = "input" | "msgs" | "food" | "staff";
 export type Ev = (type: string, params?: Record<string, unknown>) => void;
 
 const TAB_NAME: Record<Tab, string> = { lunch: "昼食", snack: "おやつ", milk: "ミルク", comment: "ひとこと" };
@@ -40,6 +42,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
   const router = useRouter();
   const supa = useMemo(() => createClient(), []);
   const { me, facility, date, classes, children, items } = ctx;
+  const zeroClasses = ctx.food ? classes.filter((c) => isZeroClass(c.age_label)) : [];
 
   const [view, setView] = useState<View>("input");
   const [clsId, setClsId] = useState(classes[0]?.id ?? "");
@@ -475,6 +478,7 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
             <button role="tab" className={s.viewTab} aria-selected={view === "msgs"} onClick={() => pickView("msgs")}>
               保護者から{unread > 0 && <span className={s.badge} aria-label={`未読 ${unread}件`}>{unread}</span>}
             </button>
+            {zeroClasses.length > 0 && <button role="tab" className={s.viewTab} aria-selected={view === "food"} onClick={() => pickView("food")}>食材チェック</button>}
             {me.role === "admin" && <button role="tab" className={s.viewTab} aria-selected={view === "staff"} onClick={() => pickView("staff")}>職員</button>}
           </div>
         </header>
@@ -541,6 +545,9 @@ export default function StaffApp({ ctx }: { ctx: StaffCtx }) {
           </div>
         )}
         {view === "msgs" && <MessagesView messages={messages} onRead={markRead} />}
+        {view === "food" && ctx.food && zeroClasses.length > 0 && (
+          <FoodCheckView classes={zeroClasses} kids={children.filter((c) => zeroClasses.some((z) => z.id === c.class_id))} items={items} food={ctx.food} dateLabel={dateLabel(date)} />
+        )}
         {view === "staff" && me.role === "admin" && <StaffView me={me} initial={ctx.staff} toast={toast} />}
 
         <div className={s.bottomLinks}>

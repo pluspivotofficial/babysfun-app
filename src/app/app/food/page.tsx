@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SubHeader, TabBar } from "@/components/parent/Shell";
-import { callOf, foodGroups, homeStage, qs } from "@/components/parent/home/helpers";
+import { callOf, needsFoodCheck, qs } from "@/components/parent/home/helpers";
 import { kidIndex, loadDay, type SP } from "@/components/parent/home/load";
 import Loading from "@/components/parent/home/Loading";
 import Track from "@/components/parent/home/Track";
 import { createClient } from "@/lib/supabase/server";
-import FoodCheck, { type Tried } from "./FoodCheck";
+import { loadChecks, loadMaster } from "@/lib/parent/foodcheck";
+import FoodCheck from "./FoodCheck";
 
 export const metadata = { title: "食材チェック｜おうちごはん" };
 
@@ -14,40 +15,37 @@ export default function FoodPage({ searchParams }: { searchParams: SP }) {
   return <Suspense fallback={<Loading />}><Food searchParams={searchParams} /></Suspense>;
 }
 
-const GUIDE: Record<string, [string, string, string]> = {
-  中期: ["中期（7〜8か月）の目安", "かたさ：舌でつぶせるかたさ（豆腐くらい）", "大きさ：2〜3mm角のみじん切りが目安"],
-  後期: ["後期（9〜11か月）の目安", "かたさ：歯ぐきでつぶせるかたさ（バナナくらい）", "大きさ：5〜8mm角が目安"],
-  完了期: ["完了期（12〜18か月）の目安", "かたさ：歯ぐきでかめるかたさ（肉だんごくらい）", "大きさ：1cm角くらい・手づかみ食べも"],
-};
-
+/** 0歳クラスの子の食材チェック（献立Labo の食材マスタ） */
 async function Food({ searchParams }: { searchParams: SP }) {
   const { ctx, sp, date, dateQ } = await loadDay(searchParams);
   const kids = ctx.children;
+  const ok = (i: number) => !!kids[i] && needsFoodCheck(kids[i], ctx.facility);
   let ki = kidIndex(sp, kids);
-  if (kids[ki]?.type !== "baby") ki = kids.findIndex((c) => c.type === "baby");
+  if (!ok(ki)) ki = kids.findIndex((_, i) => ok(i));
   if (ki < 0) redirect("/app" + (dateQ ? "?" + dateQ : ""));
   const k = kids[ki];
-  const stage = homeStage(k);
-  const supabase = await createClient();
-  const { data } = await supabase.from("food_checks").select("food_key,label,tried_on,reaction,memo,picked").eq("child_id", k.id)
-    .order("tried_on", { ascending: false }).order("updated_at", { ascending: false });
-  const tried: Tried[] = (data ?? []).map((r) => ({ key: r.food_key, label: r.label, date: r.tried_on, reaction: r.reaction, memo: r.memo ?? "", picked: !!r.picked }));
-  const g = GUIDE[stage] ?? GUIDE["中期"];
+  const master = ctx.facility.food_master!;
+  const db = await createClient();
+  const [foods, checks] = await Promise.all([loadMaster(db, master), loadChecks(db, master, [k.id])]);
   const q = qs({ kid: ki || undefined, date: dateQ ? date : undefined });
-  const box = (l: string, v: string) => (
-    <div style={{ display: "flex", border: "1px solid var(--line2)", borderRadius: 8, overflow: "hidden" }}><span style={{ background: "var(--gray)", padding: "8px 10px", color: "var(--sub)" }}>{l}</span><b style={{ padding: "8px 10px" }}>{v}</b></div>
-  );
   return (
     <>
-      <SubHeader title={`${callOf(k)}の食材チェック`} back={"/app/daily" + q} />
+      <SubHeader title={`${callOf(k)}の食材チェック`} back={"/app" + q} />
       <main className="content" style={{ background: "var(--cream)", paddingTop: 12 }}>
-        <section className="card" style={{ border: "2px solid var(--orange)", gap: 10 }}>
-          <h2 style={{ fontSize: 14 }}>現在の提供情報</h2>
-          <div className="grid2" style={{ gap: 8, fontSize: 13 }}>{box("園の提供", k.stage ?? "—")}{box("おうち", stage)}</div>
-          <p className="muted" style={{ margin: 0, lineHeight: 1.6, color: "var(--sub2)" }}>おうちで食べた食材がそろうと、園でも次の段階の献立に進めます。</p>
+        <section className="card" style={{ border: "2px solid var(--orange)", gap: 8 }}>
+          <span className="chip y" style={{ alignSelf: "flex-start" }}>{k.className || "0歳クラス"}</span>
+          <h2 style={{ fontSize: 15, lineHeight: 1.5 }}>はじめての食材は、まずおうちで</h2>
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: "var(--sub2)" }}>
+            おうちで食べて問題がなかった食材をタップして「食べた」にしてください。園では、おうちで食べたことのある食材から給食に使います。
+          </p>
+          <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 1.8 }}>
+            <li>段階（初期・中期…）をえらぶ</li>
+            <li>食べた食材をタップ（もう一度タップで取り消し）</li>
+            <li>様子が気になったら「最近おうちで食べた食材」で選ぶ</li>
+          </ol>
+          {k.allergies.length > 0 && <span className="chip al" style={{ alignSelf: "flex-start" }}>{k.allergies.join("・")} 除去中</span>}
         </section>
-        <FoodCheck key={k.id} childId={k.id} stage={stage} groups={foodGroups(k)} initial={tried}
-          guide={<div style={{ background: "var(--gray)", borderRadius: 12, padding: "12px 14px", fontSize: 13, lineHeight: 1.6, display: "flex", flexDirection: "column", gap: 2 }}><b>{g[0]}</b><span>{g[1]}</span><span>{g[2]}</span></div>} />
+        <FoodCheck key={k.id} childId={k.id} call={callOf(k)} foods={foods} initial={checks.get(k.id) ?? []} allergies={k.allergies} nurseryStage={k.stage} />
       </main>
       <TabBar active="home" kid={ki} extra={dateQ} />
       <Track key="track" screen="food" familyId={ctx.family.id} facilityId={ctx.family.facility_id} />

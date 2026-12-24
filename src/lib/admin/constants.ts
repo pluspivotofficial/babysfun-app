@@ -23,8 +23,8 @@ export const KPIS: KpiDef[] = [
     formula: "その日に記録が配信された子のいる家庭のうち、同じ日（日本時間）に record_view がある家庭 ÷ その家庭数。試作では日付を見ていなかったのを修正。" },
   { id: "retain", name: "4週継続率", target: 50, desc: "初回ログインから4週目にも開いている家庭の割合", source: "events（保護者）・family_members",
     formula: "初回ログイン日（最初の保護者イベント、またはアプリにつないだ日）から27日以上たった家庭のうち、22〜28日目（4週目）に保護者画面のイベントがある家庭 ÷ その家庭数。試作では未実装。" },
-  { id: "food", name: "食材チェック利用率", target: 40, desc: "0歳児（離乳食）の家庭のうち、食材チェックを使った割合", source: "events.food_check・food_checks",
-    formula: "在園の離乳食の子がいる家庭のうち、food_check イベントまたは食材チェックの記録がある家庭 ÷ その家庭数。期間は全期間。" },
+  { id: "food", name: "食材チェック利用率", target: 40, desc: "0歳クラスの家庭のうち、食材チェックを使った割合", source: "events.food_check・food_checks",
+    formula: "在園の0歳クラスの子がいる家庭のうち、food_check イベントまたは食材チェック（献立Laboの食材）の記録がある家庭 ÷ その家庭数。期間は全期間。" },
 ];
 export const KPI_BY_ID = Object.fromEntries(KPIS.map((k) => [k.id, k])) as Record<KpiId, KpiDef>;
 
