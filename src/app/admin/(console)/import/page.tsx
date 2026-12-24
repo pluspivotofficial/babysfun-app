@@ -51,7 +51,7 @@ type DB = Awaited<ReturnType<typeof createClient>>;
 /** 食材チェックのタブ：保育園ごとの0歳クラスの園児数・チェックした園児数、取り込み済みのマスタ */
 async function loadFoodMaster(db: DB, facilities: Awaited<ReturnType<typeof loadFacilities>>) {
   const [classes, kids, checks, foods, imps] = await Promise.all([
-    fetchAll<{ id: string; facility_id: string; age_label: string }>((a, b) => db.from("classes").select("id,facility_id,age_label").order("id").range(a, b)),
+    fetchAll<{ id: string; facility_id: string; name: string; age_label: string; sort: number }>((a, b) => db.from("classes").select("id,facility_id,name,age_label,sort").order("id").range(a, b)),
     fetchAll<{ id: string; facility_id: string; class_id: string | null }>((a, b) => db.from("children").select("id,facility_id,class_id").eq("active", true).order("id").range(a, b)),
     fetchAll<{ child_id: string }>((a, b) => db.from("food_checks").select("child_id").eq("picked", true).not("labo_facility_id", "is", null).order("child_id").order("food_key").range(a, b)),
     fetchAll<{ labo_facility_id: string; labo_facility_name: string; stage: string }>((a, b) => db.from("food_check_foods").select("labo_facility_id,labo_facility_name,stage").order("labo_facility_id").order("labo_food_id").range(a, b)),
@@ -68,7 +68,9 @@ async function loadFoodMaster(db: DB, facilities: Awaited<ReturnType<typeof load
   return {
     facilities: facilities.map((f) => {
       const z = kids.filter((k) => k.facility_id === f.id && k.class_id && zero.has(k.class_id));
-      return { id: f.id, code: f.code, name: f.name, food_master: f.food_master, zeroKids: z.length, checked: z.filter((k) => checked.has(k.id)).length };
+      const cls = classes.filter((c) => c.facility_id === f.id).sort((p, q) => p.sort - q.sort)
+        .map((c) => ({ id: c.id, name: c.name, age: c.age_label, kids: kids.filter((k) => k.class_id === c.id).length }));
+      return { id: f.id, code: f.code, name: f.name, food_master: f.food_master, zeroKids: z.length, checked: z.filter((k) => checked.has(k.id)).length, classes: cls };
     }),
     masters: [...masters.values()],
   };

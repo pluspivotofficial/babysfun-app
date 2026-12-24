@@ -80,3 +80,14 @@ test("matchFood: 献立の食材名と食材マスタ", async () => {
   assert.equal(matchFood("ささみ", foods)?.name, "鶏ささみ");
   assert.equal(matchFood("りんご", foods), null);
 });
+
+test("fiscalAge: 年度はじめ（4/1）の年齢", async () => {
+  const { fiscalAge } = await import("../dates");
+  assert.equal(fiscalAge("2025-04", "2026-12-24"), 0);
+  assert.equal(fiscalAge("2025-04-01", "2026-12-24"), 1); // 4/1生まれは上の学年
+  assert.equal(fiscalAge("2025-06", "2026-12-24"), 0);
+  assert.equal(fiscalAge("2026-02", "2026-12-24"), 0);
+  assert.equal(fiscalAge("2025-03", "2026-12-24"), 1);
+  assert.equal(fiscalAge("2025-04", "2026-03-10"), 0);
+  assert.equal(fiscalAge("2024-08", "2026-12-24"), 1);
+});

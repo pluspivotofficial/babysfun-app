@@ -38,7 +38,7 @@ const GROUP_SHORT: Record<string, string> = {
 export const groupLabel = (g: string) => GROUP_SHORT[g] ?? (g || "そのほか");
 
 /** 0歳クラスか（食材チェックの対象）。クラスの年齢表示で決める */
-export const isZeroClass = (ageLabel: string | null | undefined) => /^\s*0\s*歳/.test(ageLabel ?? "");
+export const isZeroClass = (ageLabel: string | null | undefined) => /^\s*0\s*[歳才]/.test((ageLabel ?? "").normalize("NFKC"));
 
 /**
  * アレルギーで除去中の食材か。献立Labo の食材名から、よくある表記で判断する。

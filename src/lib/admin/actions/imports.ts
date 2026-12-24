@@ -8,6 +8,7 @@ import { parseCSV } from "../csv/parse";
 import { analyzeRoster, type RosterResult, type RChild, type RClass, type RFamily } from "../csv/roster";
 import { analyzeMenu, toMenuItems, type MenuResult } from "../csv/menu";
 import { analyzeFoodMaster, type MasterResult } from "../csv/foodcheck";
+import { fiscalAge } from "../csv/dates";
 import { fetchAll, loadFacilities } from "../load";
 import { createFamily, ensureFacility } from "../server";
 import type { Res } from "./facilities";
@@ -60,7 +61,11 @@ export async function commitRoster(input: { text: string; map: Record<string, nu
       if (clsMap.has(key)) continue;
       const ex = s.classes.find((c) => c.facility_id === fid && c.name === newName.trim());
       if (ex) { clsMap.set(key, ex.id); continue; }
-      const age = newName.match(/(\d)\s*歳/)?.[1];
+      // クラス名に「N歳」があればそれ。なければ、そのクラスに入る子の年度はじめの年齢でいちばん多いもの
+      const named = newName.normalize("NFKC").match(/(\d)\s*[歳才]/)?.[1];
+      const ages = rows.filter((x) => x.cls && "newName" in x.cls && x.cls.newName === newName && facOf(x.facKey) === fid && x.birth).map((x) => fiscalAge(x.birth!.slice(0, 7), todayJST())) // 生年月だけなので月で数える;
+      const top = ages.length ? [...new Set(ages)].sort((p, q) => ages.filter((v) => v === q).length - ages.filter((v) => v === p).length || p - q)[0] : null;
+      const age = named ?? (top != null && top <= 5 ? String(top) : undefined);
       const sort = s.classes.filter((c) => c.facility_id === fid).length + clsMap.size;
       const { data, error } = await db.from("classes").insert({ facility_id: fid, name: newName, age_label: age ? `${age}歳` : "", sort }).select("id").single();
       if (error || !data) throw new Error("クラスを作れませんでした：" + error?.message);
@@ -239,6 +244,16 @@ export async function setFoodMaster(facilityId: string, laboId: string | null): 
   await requireAdmin();
   const db = await createClient();
   const { error } = await db.from("facilities").update({ food_master: laboId || null }).eq("id", facilityId);
+  done();
+  return error ? { ok: false, error: "保存できませんでした" } : { ok: true };
+}
+
+/** クラスの年齢（0歳〜5歳、空=わからない）を変える。0歳クラスが食材チェックの対象 */
+export async function setClassAge(classId: string, age: string): Promise<Res<object>> {
+  await requireAdmin();
+  if (age && !/^[0-5]歳$/.test(age)) return { ok: false, error: "年齢を選んでください" };
+  const db = await createClient();
+  const { error } = await db.from("classes").update({ age_label: age }).eq("id", classId);
   done();
   return error ? { ok: false, error: "保存できませんでした" } : { ok: true };
 }

@@ -61,7 +61,7 @@ export default function FoodCheckView({ classes, kids: children, items, food, da
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <b style={{ fontSize: 15 }}>{c.name}</b>
                 <span style={{ fontSize: 12, color: "#555" }}>
-                  {c.stage ? `園の提供：${c.stage}` : ""}{c.allergies?.length ? `・${c.allergies.join("・")}除去` : ""}{last ? `・最終更新 ${md(last)}` : "・まだ記録なし"}
+                  {[c.stage ? `園の提供：${c.stage}` : "", c.allergies?.length ? `${c.allergies.join("・")}除去` : "", last ? `最終更新 ${md(last)}` : "まだ記録なし"].filter(Boolean).join("・")}
                 </span>
               </div>
               <b style={{ fontSize: 20, whiteSpace: "nowrap" }}>{all.eaten}<span style={{ fontSize: 12, color: "#555" }}> / {all.total}</span></b>

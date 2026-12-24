@@ -57,5 +57,14 @@ export async function ensureFacility(db: SupabaseClient, laboId: string, csvName
   const { data, error } = await db.from("facilities").insert({ name, area: "", status: "ready", labo_id: lab }).select("id,code,name").single();
   if (error || !data) throw new Error("施設を登録できませんでした：" + (error?.message ?? ""));
   await logEvent("fac_issue", "admin", { facility: data.id, code: data.code, from: "csv" }, { facility_id: data.id });
+  await linkFoodMaster(db, data.id, lab);
   return data;
+}
+
+/** 献立Labo の施設IDと同じ食材マスタがあり、まだ食材マスタを使っていない保育園なら、つなぐ */
+export async function linkFoodMaster(db: SupabaseClient, facilityId: string, laboId: string | null) {
+  if (!laboId) return;
+  const { data: m } = await db.from("food_check_foods").select("labo_facility_id").ilike("labo_facility_id", laboId).limit(1);
+  if (!m?.length) return;
+  await db.from("facilities").update({ food_master: m[0].labo_facility_id }).eq("id", facilityId).is("food_master", null);
 }

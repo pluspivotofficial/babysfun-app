@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/roles";
 import { logEvent } from "@/lib/events";
 import { STL } from "../constants";
+import { linkFoodMaster } from "../server";
 
 export type Res<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const newPin = () => String(randomInt(0, 10000)).padStart(4, "0");
@@ -42,6 +43,7 @@ export async function createFacility(input: { name: string; area: string; labo: 
     .insert({ name, area: input.area.trim(), status, labo_id: labo || null }).select("id,code").single();
   if (error || !fac) return { ok: false, error: "登録できませんでした：" + (error?.message ?? "") };
   await logEvent("fac_issue", "admin", { facility: fac.id, code: fac.code }, { facility_id: fac.id });
+  await linkFoodMaster(db, fac.id, labo || null);
   let pin: string | undefined;
   if (principal) {
     const r = await createPrincipal(fac.id, principal, false);
@@ -58,6 +60,7 @@ export async function saveLabo(facilityId: string, raw: string): Promise<Res> {
   const db = await createClient();
   const { error } = await db.from("facilities").update({ labo_id: labo || null }).eq("id", facilityId);
   if (error) return { ok: false, error: "保存できませんでした" };
+  await linkFoodMaster(db, facilityId, labo || null);
   done();
   return { ok: true };
 }

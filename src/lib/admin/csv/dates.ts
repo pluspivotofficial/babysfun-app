@@ -41,3 +41,11 @@ export function ageLabelOf(months: number): string {
   const y = Math.floor(months / 12), r = months % 12;
   return r ? `${y}歳${r}ヶ月` : `${y}歳`;
 }
+
+/** 年度（4/1）時点の満年齢。クラスの年齢（0歳クラスなど）を決める。birth は YYYY-MM(-DD)。日がなければ2日以降生まれとみなす（4/1生まれは上の学年） */
+export function fiscalAge(birth: string, today: string): number {
+  const by = +birth.slice(0, 4), bm = +birth.slice(5, 7), bd = birth.length >= 10 ? +birth.slice(8, 10) : 2;
+  const fy = +today.slice(5, 7) >= 4 ? +today.slice(0, 4) : +today.slice(0, 4) - 1;
+  const months = (fy - by) * 12 + (4 - bm) - (bd > 1 ? 1 : 0);
+  return Math.max(0, Math.floor(months / 12));
+}

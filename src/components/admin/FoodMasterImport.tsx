@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FOOD_MASTER_TEMPLATE, type MasterResult } from "@/lib/admin/csv/foodcheck";
-import { commitFoodMaster, previewFoodMaster, setFoodMaster } from "@/lib/admin/actions/imports";
+import { commitFoodMaster, previewFoodMaster, setClassAge, setFoodMaster } from "@/lib/admin/actions/imports";
 import { FC_STAGES } from "@/lib/domain/foodcheck";
 import { fmtDateTime } from "@/lib/admin/constants";
 import { Drop, Steps, download, readCsv } from "./ImportConsole";
@@ -10,7 +10,7 @@ import { useToast } from "./Toast";
 
 type Loaded = Exclude<Awaited<ReturnType<typeof readCsv>>, string>;
 export interface FoodMasterProps {
-  facilities: { id: string; code: string; name: string; food_master: string | null; zeroKids: number; checked: number }[];
+  facilities: { id: string; code: string; name: string; food_master: string | null; zeroKids: number; checked: number; classes: { id: string; name: string; age: string; kids: number }[] }[];
   masters: { laboId: string; name: string; count: number; byStage: Record<string, number>; importedAt: string | null }[];
 }
 
@@ -67,7 +67,7 @@ export function FoodMasterImport({ facilities, masters }: FoodMasterProps) {
           {busy && <p className="sub">読み込んでいます…</p>}
           <h3>保育園ごとの食材チェック</h3>
           <div className="tw"><table>
-            <thead><tr><th>保育園</th><th>使う食材マスタ</th><th className="n">0歳クラスの園児</th><th className="n">チェックした園児</th><th><span className="sr-only">書き出し</span></th></tr></thead>
+            <thead><tr><th>保育園</th><th>使う食材マスタ</th><th>クラスの年齢（0歳クラスが対象）</th><th className="n">0歳クラスの園児</th><th className="n">チェックした園児</th><th><span className="sr-only">書き出し</span></th></tr></thead>
             <tbody>{facilities.map((f) => (
               <tr key={f.id}>
                 <td>{f.name}<div className="sub">{f.code}</div></td>
@@ -79,6 +79,22 @@ export function FoodMasterImport({ facilities, masters }: FoodMasterProps) {
                     <option value="">使わない</option>
                     {masters.map((m) => <option key={m.laboId} value={m.laboId}>{m.name || "（施設名なし）"}（施設ID {m.laboId}）</option>)}
                   </select>
+                </td>
+                <td>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {f.classes.map((c) => (
+                      <label key={c.id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, whiteSpace: "nowrap" }}>
+                        <select aria-label={`${f.name}の${c.name}の年齢`} value={/^[0-5]歳$/.test(c.age) ? c.age : ""} onChange={async (e) => {
+                          const r = await setClassAge(c.id, e.target.value); toast(r.ok ? "保存しました" : r.error); router.refresh();
+                        }}>
+                          <option value="">—</option>
+                          {[0, 1, 2, 3, 4, 5].map((n) => <option key={n} value={`${n}歳`}>{n}歳</option>)}
+                        </select>
+                        {c.name}<span className="sub">{c.kids}人</span>
+                      </label>
+                    ))}
+                    {f.classes.length === 0 && <span className="sub">クラスなし</span>}
+                  </div>
                 </td>
                 <td className="n">{f.zeroKids}</td>
                 <td className="n">{f.checked}</td>
@@ -95,7 +111,7 @@ export function FoodMasterImport({ facilities, masters }: FoodMasterProps) {
             ))}</tbody>
           </table>{masters.length === 0 && <div className="empty">まだ取り込みはありません</div>}</div>
           <p className="sub" style={{ margin: 0 }}>
-            書き出しのCSVは、0歳クラスの園児×食材ごとに1行です（施設ID・施設名・園児ID・園児名・クラス・月齢区分・食品群・食材ID・食材名・食べた（1/0）・食べた日・様子）。
+            クラスの年齢が「0歳」のクラスの園児が対象です。クラス名に「0歳」がないクラス（ひよこ組など）は、ここで年齢を選んでください。書き出しのCSVは、取り込んだCSVと同じ6列（施設ID・施設名・月齢区分・食品群・食材ID・食材名）のあとに、園児ID・園児名・食べた（1/0）・食べた日・様子が付きます。0歳クラスの園児×食材ごとに1行です。
           </p>
         </section>
       )}
